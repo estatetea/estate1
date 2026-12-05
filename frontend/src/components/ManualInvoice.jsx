@@ -27,6 +27,29 @@ function statusLabel(row) {
   return ['Paid · confirmation sending', 'text-emerald-400'];
 }
 
+// Everyone who has ordered before, newest details first, one entry per person (by mobile, else email, else name).
+function pastCustomers(rows) {
+  const seen = new Map();
+  for (const o of rows) {
+    if (!o || o.is_test_invoice || o.is_test || o.rehearsal || o.source === 'owner_test' || o.order_source === 'owner_test') continue;
+    const name = (o.customer_name || o.contact_name || o.name || o.customer?.name || '').trim();
+    const phone = String(o.phone || o.customer?.phone || '').replace(/\D/g, '').slice(-10);
+    const email = String(o.email || o.customer?.email || '').trim().toLowerCase();
+    const business = (o.business_name || '').trim();
+    if (!name && !phone && !email && !business) continue;
+    const key = phone.length === 10 ? `p${phone}` : email ? `e${email}` : `n${(name || business).toLowerCase()}`;
+    const address = (o.delivery_address || o.address || o.customer?.address || '').trim();
+    const pin = String(o.delivery_pincode || o.pincode || o.customer?.pincode || (address.match(/\b\d{6}\b/) || [''])[0] || '').replace(/\D/g, '').slice(0, 6);
+    const c = seen.get(key);
+    if (c) { c.orders += 1; for (const [k, v] of Object.entries({ name, email, phone, address, pin, business, gstin: o.gstin || '' })) if (!c[k] && v) c[k] = v; continue; }
+    seen.set(key, { key, name, email, phone: phone.length === 10 ? phone : '', address, pin, business, gstin: o.gstin || '',
+                    type: o.gstin || o.customer_type === 'business' || o.business_name ? 'business' : 'home', orders: 1,
+                    last: o.estate_order_number || o.display_order_number || '' });
+  }
+  return [...seen.values()].sort((a, b) => (a.name || a.business || a.phone).localeCompare(b.name || b.business || b.phone));
+}
+const prettyPhone = p => p && p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p;
+
 // Owner sends a Razorpay invoice (email + SMS). It becomes a normal "manual" order with an ET number.
 export function ManualInvoice({ headers }) {
   const [form, setForm] = useState({ name: '', email: '', phone: '', delivery_address: '', pincode: '', delivery_method: '', courier_fee: '', customer_type: 'home', business_name: '', gstin: '', gst_enabled: true });
@@ -50,6 +73,9 @@ export function ManualInvoice({ headers }) {
   const [saved, setSaved] = useState([]);
   const [saveIt, setSaveIt] = useState(false);
   const [editing, setEditing] = useState(null);   // a saved item loaded into the form (so it can be renamed or re-priced)
+  const [customers, setCustomers] = useState([]); // everyone who has ordered before (the "Customer" dropdown)
+  const [who, setWho] = useState('');             // '' (no one chosen yet), 'new', or a past customer's key
+  const [findWho, setFindWho] = useState('');
   const setC = (key, value) => setCustom(c => ({ ...c, [key]: value }));
   const isCustom = mode === 'custom';
   const set = (key, value) => setForm(f => ({ ...f, [key]: value }));
@@ -123,6 +149,28 @@ export function ManualInvoice({ headers }) {
       }
     } catch { /* keep the last list */ }
   }, [auth]);
+  // The people who've ordered before, for the Customer dropdown.
+  const loadCustomers = useCallback(async () => {
+    try {
+      const r = await fetch('/api/admin/orders?limit=1000', { headers: headersRef.current, cache: 'no-store' });
+      if (r.ok) { const rows = await r.json(); setCustomers(pastCustomers(Array.isArray(rows) ? rows : [])); }
+    } catch { /* the fields still work by hand */ }
+  }, [auth]);
+  useEffect(() => { loadCustomers(); }, [loadCustomers]);
+  const nameRef = useRef(null);
+  const chooseCustomer = key => {
+    setWho(key);
+    if (key === 'new' || !key) {
+      setForm(f => ({ ...f, name: '', email: '', phone: '', delivery_address: '', pincode: '', business_name: '', gstin: '', customer_type: 'home' }));
+      if (key === 'new') setTimeout(() => nameRef.current?.focus(), 50);
+      return;
+    }
+    const c = customers.find(x => x.key === key);
+    if (!c) return;
+    setForm(f => ({ ...f, name: c.name, email: c.email, phone: c.phone, delivery_address: c.address, pincode: c.pin,
+                    customer_type: c.type, business_name: c.business, gstin: c.gstin }));
+  };
+  const shownCustomers = customers.filter(c => !findWho.trim() || `${c.name} ${c.business} ${c.phone} ${c.email}`.toLowerCase().includes(findWho.trim().toLowerCase().replace(/\s+/g, ' ')) || (findWho.replace(/\D/g, '').length >= 3 && c.phone.includes(findWho.replace(/\D/g, ''))));
   // Payments arrive from the customer's phone, so keep the list fresh while this is open.
   useEffect(() => { load(); const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000); return () => clearInterval(t); }, [load]);
 
@@ -161,6 +209,7 @@ export function ManualInvoice({ headers }) {
         toast.success(`Invoice ${data.estate_order_number} is ready. No email or mobile, so share the link yourself${data.invoice_url ? ' (copied): ' + data.invoice_url : ''}`, { duration: 15000 });
       }
       setForm(f => ({ ...f, name: '', email: '', phone: '', delivery_address: '', pincode: '', delivery_method: '', courier_fee: '', customer_type: 'home', business_name: '', gstin: '', gst_enabled: true }));
+      setWho(''); setFindWho(''); loadCustomers();
       if (isCustom && saveIt) await saveItem({ id: editing || '', title: custom.title.trim(), price: round2(cTotal / cQty), gst_pct: custom.gst }, true);
       setLines([{ id: '250g', qty: 1 }]); setOwnAmount(''); setOwnRate('');
       setCustom({ title: '', qty: 1, amount: '', gst: null }); setSaveIt(false); setEditing(null);
@@ -211,7 +260,22 @@ export function ManualInvoice({ headers }) {
   return <div className="rounded-[28px] border border-white/[.07] bg-gradient-to-b from-[#111] to-[#090909] p-5 sm:p-6">
     <h2 className="text-xl text-[#efbd63]">Send an invoice</h2>
     <p className="text-xs text-gray-500 mt-1">Razorpay emails and texts the customer a payment link. Ledger gives it an ET order number, and once it's paid the customer gets Estate Tea's confirmation with a tracking link.</p>
-    <div className="mt-4 grid grid-cols-2 gap-2">
+    <div className="mt-4">
+      <p className="text-[11px] text-gray-500 mb-1">Customer</p>
+      {customers.length > 8 && who !== 'new' && <input value={findWho} onChange={e => setFindWho(e.target.value)} placeholder="Search by name or mobile" aria-label="Search past customers" className="mb-2 w-full rounded-2xl bg-black/30 border border-white/10 px-4 py-2.5 text-sm text-white outline-none focus:border-[#d7a84b]/40" />}
+      <div className="flex gap-2">
+        <select value={who === 'new' ? '' : who} onChange={e => chooseCustomer(e.target.value)} aria-label="Choose a customer who has ordered before"
+          className="min-w-0 flex-1 rounded-2xl bg-black/30 border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-[#d7a84b]/40">
+          <option value="" className="bg-[#111]">{who === 'new' ? 'New customer (fill in below)' : customers.length ? `Choose someone who's ordered before (${shownCustomers.length})` : 'No past customers found yet'}</option>
+          {shownCustomers.map(c => <option key={c.key} value={c.key} className="bg-[#111]">{c.name || c.business || prettyPhone(c.phone) || c.email}{c.business && c.name ? ` (${c.business})` : ''}{c.phone ? ` · ${prettyPhone(c.phone)}` : ''}{c.orders > 1 ? ` · ${c.orders} orders` : ''}</option>)}
+        </select>
+        <button type="button" onClick={() => chooseCustomer('new')} aria-label="Add a new customer"
+          className={`shrink-0 rounded-2xl border px-4 text-sm ${who === 'new' ? 'border-[#D4AF37]/70 bg-[#D4AF37]/10 text-[#f1dc9c]' : 'border-white/10 text-gray-300'}`}>+ New</button>
+      </div>
+      {who && who !== 'new' && <p className="mt-1 px-1 text-[11px] text-gray-500">Filled in from their last order{customers.find(c => c.key === who)?.last ? ` (${customers.find(c => c.key === who).last})` : ''}. Change anything below if it's different this time.</p>}
+      {who === 'new' && <p className="mt-1 px-1 text-[11px] text-gray-500">Enter the new customer's name and mobile number below.</p>}
+    </div>
+    <div className="mt-3 grid grid-cols-2 gap-2">
       {[['home', 'Home'], ['business', 'Business']].map(([value, label]) =>
         <button key={value} type="button" onClick={() => set('customer_type', value)}
           className={`rounded-2xl border px-2 py-2.5 text-xs ${form.customer_type === value ? 'border-[#D4AF37]/70 bg-[#D4AF37]/10 text-[#f1dc9c]' : 'border-white/10 text-gray-400'}`}>{label}</button>)}
@@ -233,7 +297,7 @@ export function ManualInvoice({ headers }) {
           {form.gstin && !GSTIN.test(form.gstin) && <p className="mt-1 px-1 text-[11px] text-amber-400">GSTIN is 15 characters, like 29AAGCB7383J1Z4.</p>}
         </div>
       </>}
-      <input value={form.name} onChange={e => set('name', e.target.value)} placeholder={form.customer_type === 'business' ? 'Contact person (optional)' : 'Customer name (optional)'} className={input} />
+      <input ref={nameRef} value={form.name} onChange={e => set('name', e.target.value)} placeholder={form.customer_type === 'business' ? 'Contact person (optional)' : 'Customer name (optional)'} className={input} />
       <input value={form.email} onChange={e => set('email', e.target.value)} onBlur={e => set('email', e.target.value)} type="email" autoComplete="off" autoCapitalize="none" placeholder="Email address (optional)" className={input} />
       <input value={form.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" placeholder="Mobile number (optional, for SMS)" className={input} />
       <textarea value={form.delivery_address} onChange={e => set('delivery_address', e.target.value)} rows={2} placeholder="Delivery address (optional, printed on the bill)" className={`${input} sm:col-span-2 resize-none`} />

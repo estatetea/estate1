@@ -7,6 +7,8 @@ const INTERNAL_KEY = process.env.OWNER_CONTROL_KEY || process.env.STEWARD_OWNER_
 
 export async function GET(request) {
   if (!(await verifyStaff(request))) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // ?limit= for longer history (the invoice form's list of past customers); the Orders page keeps the latest 100.
+  const limit = Math.max(1, Math.min(1000, Number(new URL(request.url).searchParams.get('limit')) || 100));
   let localOrders = [];
   try {
     const db = await getDb();
@@ -19,7 +21,7 @@ export async function GET(request) {
     let stewardOrders = [];
     if (INTERNAL_KEY) {
       try {
-        const response = await fetch(`${STEWARD_URL}/api/steward/orders`, {
+        const response = await fetch(`${STEWARD_URL}/api/steward/orders?limit=${limit}`, {
           headers: { 'x-internal-service-key': INTERNAL_KEY },
           cache: 'no-store',
         });
@@ -44,7 +46,7 @@ export async function GET(request) {
     }
     const combined = [...stewardOrders, ...localOrders.map(order => ({ ...order, source: order.source || 'legacy' }))];
     combined.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
-    return NextResponse.json(combined.slice(0, 100), { headers: { 'Cache-Control': 'no-store', 'X-Steward-Status': stewardState } });
+    return NextResponse.json(combined.slice(0, limit), { headers: { 'Cache-Control': 'no-store', 'X-Steward-Status': stewardState } });
   } catch {
     return NextResponse.json(localOrders, { headers: { 'Cache-Control': 'no-store', 'X-Steward-Status': stewardState } });
   }
