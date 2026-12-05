@@ -31,10 +31,10 @@ export async function POST(request) {
   if (custom && ![0, 5, 18].includes(customGst)) return NextResponse.json({ error: 'Choose the GST: none, 5% or 18%' }, { status: 400 });
   if (custom && !(Number(body.owner_total) > 0)) return NextResponse.json({ error: 'Enter the amount for this item' }, { status: 400 });
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 500) return NextResponse.json({ error: 'Enter a quantity between 1 and 500' }, { status: 400 });
-  // More items on the same invoice (tea packs; with Christmas Spirit or another pack first), and the owner's own total.
+  // More items on the same invoice: tea packs and the Christmas items, in any mix (Steward arranges them), and the owner's own total.
   const extra = Array.isArray(body.extra_items) ? body.extra_items.slice(0, 6).map(i => ({ product_id: String(i?.product_id || ''), quantity: Number(i?.quantity) })) : [];
-  if (extra.some(i => !['250g', '500g', '1kg'].includes(i.product_id) || !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 500))
-    return NextResponse.json({ error: 'Extra items can be our 250 g, 500 g or 1 kg tea, 1 to 500 each' }, { status: 400 });
+  if (extra.some(i => !['250g', '500g', '1kg', 'christmas-spirit', 'christmas-cookies', 'plum-cake'].includes(i.product_id) || !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 500))
+    return NextResponse.json({ error: 'Each item needs a quantity from 1 to 500' }, { status: 400 });
   const ownerTotal = Math.round(Math.max(0, Number(body.owner_total) || 0) * 100) / 100;
   if (ownerTotal > 500000) return NextResponse.json({ error: 'That amount is too large' }, { status: 400 });
   try {
