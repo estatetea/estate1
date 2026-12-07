@@ -127,9 +127,9 @@ export default function FeedbackPage() {
                 <input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} className="mt-1 h-4 w-4 accent-[#D4AF37]" />
                 <span className="text-sm leading-5 text-white/75">Happy for Estate Tea to share this on our website</span>
               </label>
-              {share && <label className="block">
-                <span className="mb-2 block text-sm text-white/80">Name to show with it</span>
-                <input value={shown} onChange={e => setShown(e.target.value.slice(0, 40))} maxLength={40} placeholder="e.g. Priya S." className={input} />
+              {(share || data?.general) && <label className="block">
+                <span className="mb-2 block text-sm text-white/80">{data?.general ? 'Your name' : 'Name to show with it'}</span>
+                <input value={shown} onChange={e => setShown(e.target.value.slice(0, 40))} maxLength={40} required={!!data?.general} placeholder="e.g. Priya S." className={input} />
               </label>}
               {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm leading-5 text-red-200">{error}</p>}
               <button type="submit" disabled={sending}
