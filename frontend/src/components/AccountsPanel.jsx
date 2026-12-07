@@ -268,13 +268,46 @@ function Projects({ api, people, onProjects }) {
   </div>;
 }
 
+// ---- Income: everything we've brought in, all time and month by month ----
+function Income({ api }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { api('income').then(setD).catch(e => toast.error(e.message)); }, [api]);
+  if (!d) return <Box><Loader2 className="mx-auto h-5 w-5 animate-spin text-gray-500" /></Box>;
+  const max = Math.max(1, ...d.months.map(m => m.received));
+  const exportCsv = () => download('Estate-Tea-Income.csv', csv([['Estate Tea · Income'], [], ['Month', 'Paid orders', 'Received (with GST)', 'GST', 'Before GST'],
+    ...d.months.map(m => [monthName(m.month), m.orders, m.received, m.gst, m.before_gst]), [], ['All time', d.total.orders, d.total.received, d.total.gst, d.total.before_gst]]));
+  return <div className="space-y-4">
+    <Box>
+      <p className="text-[11px] uppercase tracking-[.2em] text-gray-500">Total income{d.since ? ` · since ${monthName(d.since)}` : ''}</p>
+      <p className="mt-2 text-4xl font-light text-[#efbd63]">{rs(d.total.received)}</p>
+      <p className="mt-1 text-xs text-gray-500">What customers have paid us, GST included · {d.total.orders} paid order{d.total.orders === 1 ? '' : 's'}</p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-white/[.07] p-3"><p className="text-[11px] text-gray-500">Before GST (ours)</p><p className="mt-1 text-lg text-white">{rs(d.total.before_gst)}</p></div>
+        <div className="rounded-2xl border border-white/[.07] p-3"><p className="text-[11px] text-gray-500">GST collected</p><p className="mt-1 text-lg text-white">{rs(d.total.gst)}</p></div>
+      </div>
+    </Box>
+    <Box>
+      <div className="flex items-center justify-between"><h3 className="text-lg text-[#efbd63]">By month</h3>
+        <button onClick={exportCsv} className="flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs text-gray-300"><Download className="h-3.5 w-3.5" />Excel (CSV)</button></div>
+      {!d.months.length ? <p className="mt-3 text-sm text-gray-500">No paid orders yet.</p> :
+        <div className="mt-3 divide-y divide-white/[.06]">{d.months.map(m => <div key={m.month} className="py-3">
+          <div className="flex items-baseline justify-between gap-3"><span className="text-sm text-white">{monthName(m.month)}</span><span className="text-sm text-white">{rs(m.received)}</span></div>
+          <div className="mt-2 h-1.5 rounded-full bg-white/[.05]"><div className="h-1.5 rounded-full bg-gradient-to-r from-[#9f7b38] to-[#efbd63]" style={{ width: `${Math.max(2, m.received / max * 100)}%` }} /></div>
+          <p className="mt-1.5 text-[11px] text-gray-500">{m.orders} paid order{m.orders === 1 ? '' : 's'} · before GST {rs(m.before_gst)} · GST {rs(m.gst)}</p>
+        </div>)}</div>}
+      <p className="mt-3 text-[11px] leading-5 text-gray-600">Counted in the month each order was paid (India time). Test payments and free samples aren't income; the Profit tab shows costs and expenses.</p>
+    </Box>
+  </div>;
+}
+
 export function AccountsPanel({ headers, initial = 'profit' }) {
   const api = useApi(headers);
   const [tab, setTab] = useState(initial), [people, setPeople] = useState(['Owner']), [projects, setProjects] = useState([]);
   useEffect(() => { api('people').then(b => setPeople(b.people || ['Owner'])).catch(() => {}); api('projects').then(b => setProjects(b.projects || [])).catch(() => {}); }, [api]);
-  const tabs = useMemo(() => [['profit', 'Profit'], ['expenses', 'Expenses'], ['owed', 'Owed'], ['projects', 'Projects']], []);
+  const tabs = useMemo(() => [['profit', 'Profit'], ['income', 'Income'], ['expenses', 'Expenses'], ['owed', 'Owed'], ['projects', 'Projects']], []);
   return <div className="space-y-4">
-    <div className="grid grid-cols-4 gap-1 rounded-2xl border border-white/[.07] p-1">{tabs.map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={chip(tab === id)}>{l}</button>)}</div>
+    <div className="grid grid-cols-5 gap-1 rounded-2xl border border-white/[.07] p-1">{tabs.map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`${chip(tab === id)} !px-1 text-[13px]`}>{l}</button>)}</div>
+    {tab === 'income' && <Income api={api} />}
     {tab === 'profit' && <Profit api={api} headers={headers} />}
     {tab === 'expenses' && <Expenses api={api} projects={projects} />}
     {tab === 'owed' && <Owed api={api} />}
