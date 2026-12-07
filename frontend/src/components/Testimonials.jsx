@@ -123,6 +123,7 @@ const Testimonials = () => {
                   <StarRating rating={review.rating} />
                   <p className="text-sm sm:text-base text-gray-300 leading-relaxed mt-3 mb-3 italic">"{review.text}"</p>
                   <p className="text-sm text-white font-medium">— {review.user_name}</p>
+                  {review.verified && <p className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]/70">✓ Verified customer</p>}
                   <p className="text-[10px] text-gray-600 mt-1">{getTimeAgo(new Date(review.created_at))}</p>
                 </div>
               </div>
