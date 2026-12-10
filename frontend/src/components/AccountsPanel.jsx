@@ -300,14 +300,49 @@ function Income({ api }) {
   </div>;
 }
 
+// ---- Standard QR: money paid on the open-ended QR (any amount), kept apart from orders (10 Dec) ----
+function StandardQR({ api }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { api('standard-qr').then(setD).catch(e => toast.error(e.message)); }, [api]);
+  if (!d) return <Box><Loader2 className="mx-auto h-5 w-5 animate-spin text-gray-500" /></Box>;
+  const when = iso => { try { return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+  const exportCsv = () => download('Estate-Tea-Standard-QR.csv', csv([['Estate Tea · Standard QR payments'], [], ['When', 'Amount', 'From', 'Razorpay payment', 'Order'],
+    ...d.payments.map(p => [when(p.at), p.amount, p.from, p.payment_id, p.matched_order || 'Not matched']), [], ['All time', d.total.received, '', '', `${rs(d.total.unmatched)} not matched`]]));
+  return <div className="space-y-4">
+    <Box>
+      <p className="text-[11px] uppercase tracking-[.2em] text-gray-500">Paid on the Standard QR</p>
+      <p className="mt-2 text-4xl font-light text-[#efbd63]">{rs(d.total.received)}</p>
+      <p className="mt-1 text-xs text-gray-500">{d.total.payments} payment{d.total.payments === 1 ? '' : 's'} · not counted as orders</p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-white/[.07] p-3"><p className="text-[11px] text-gray-500">Matched to an order</p><p className="mt-1 text-lg text-white">{rs(d.total.matched)}</p></div>
+        <div className="rounded-2xl border border-amber-300/20 p-3"><p className="text-[11px] text-gray-500">Not matched</p><p className="mt-1 text-lg text-amber-100">{rs(d.total.unmatched)}</p></div>
+      </div>
+    </Box>
+    <Box>
+      <div className="flex items-center justify-between"><h3 className="text-lg text-[#efbd63]">Payments</h3>
+        <button onClick={exportCsv} className="flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs text-gray-300"><Download className="h-3.5 w-3.5" />Excel (CSV)</button></div>
+      {!d.payments.length ? <p className="mt-3 text-sm text-gray-500">Nothing paid on the Standard QR yet.</p> :
+        <div className="mt-3 divide-y divide-white/[.06]">{d.payments.map(p => <div key={p.payment_id} className="flex items-start justify-between gap-3 py-3">
+          <div className="min-w-0"><p className="text-sm text-white">{rs(p.amount)}</p><p className="mt-0.5 truncate text-[11px] text-gray-500">{when(p.at)} · {p.from || 'UPI'}</p>
+            <p className="mt-0.5 truncate text-[10px] text-gray-600">{p.payment_id}</p></div>
+          <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] ${p.matched_order ? 'border-emerald-400/25 text-emerald-300' : 'border-amber-300/25 text-amber-100'}`}>{p.matched_order || 'Not matched'}</span>
+        </div>)}</div>}
+      {d.months.length > 0 && <div className="mt-4 border-t border-white/[.06] pt-3"><p className="text-[11px] uppercase tracking-[.16em] text-gray-500">By month</p>
+        {d.months.map(m => <p key={m.month} className="mt-2 flex justify-between text-xs text-gray-400"><span>{monthName(m.month)} · {m.payments} payment{m.payments === 1 ? '' : 's'}</span><span className="text-white">{rs(m.received)}</span></p>)}</div>}
+      <p className="mt-3 text-[11px] leading-5 text-gray-600">Money paid on the Standard QR never creates an order. If a payment is for an order, open the order under Orders, choose Mark paid manually → Standard QR, and enter the Razorpay payment ID shown here: it then shows as matched, and the order counts in Income.</p>
+    </Box>
+  </div>;
+}
+
 export function AccountsPanel({ headers, initial = 'profit' }) {
   const api = useApi(headers);
   const [tab, setTab] = useState(initial), [people, setPeople] = useState(['Owner']), [projects, setProjects] = useState([]);
   useEffect(() => { api('people').then(b => setPeople(b.people || ['Owner'])).catch(() => {}); api('projects').then(b => setProjects(b.projects || [])).catch(() => {}); }, [api]);
-  const tabs = useMemo(() => [['profit', 'Profit'], ['income', 'Income'], ['expenses', 'Expenses'], ['owed', 'Owed'], ['projects', 'Projects']], []);
+  const tabs = useMemo(() => [['profit', 'Profit'], ['income', 'Income'], ['standard_qr', 'Standard QR'], ['expenses', 'Expenses'], ['owed', 'Owed'], ['projects', 'Projects']], []);
   return <div className="space-y-4">
-    <div className="grid grid-cols-5 gap-1 rounded-2xl border border-white/[.07] p-1">{tabs.map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`${chip(tab === id)} !px-1 text-[13px]`}>{l}</button>)}</div>
+    <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/[.07] p-1 sm:grid-cols-6">{tabs.map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`${chip(tab === id)} !px-1 text-[13px]`}>{l}</button>)}</div>
     {tab === 'income' && <Income api={api} />}
+    {tab === 'standard_qr' && <StandardQR api={api} />}
     {tab === 'profit' && <Profit api={api} headers={headers} />}
     {tab === 'expenses' && <Expenses api={api} projects={projects} />}
     {tab === 'owed' && <Owed api={api} />}

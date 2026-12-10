@@ -46,7 +46,8 @@ export const isPaymentVerified = order =>
 // Cancellation is only offered under the unpaid/cancellation rule; backend re-validates.
 export function nextStatuses(order) {
   return (DELIVERY_NEXT[order?.delivery_status || ''] || [])
-    .filter(status => status !== 'CANCELLED' || order?.status === 'AWAITING_PAYMENT');
+    // An unpaid order can be cancelled; so can a free sample that hasn't gone out (10 Dec: one was made by mistake).
+    .filter(status => status !== 'CANCELLED' || order?.status === 'AWAITING_PAYMENT' || order?.free_sample || order?.source === 'free_sample');
 }
 
 export function statusLabel(order) {

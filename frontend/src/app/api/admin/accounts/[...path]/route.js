@@ -4,7 +4,7 @@ import { LEDGER_URL } from '@/lib/steward';
 
 // Accounts and projects (Ledger), for the owner and the team. Who did what goes along as the actor's name.
 const KEY = (process.env.INTERNAL_SERVICE_KEY || process.env.OWNER_CONTROL_KEY || '').trim();
-const ALLOWED = [/^items$/, /^pnl$/, /^income$/, /^owed$/, /^costs$/, /^expenses$/, /^expenses\/EXP-[A-Z0-9]{8}$/, /^expenses\/EXP-[A-Z0-9]{8}\/bill$/,
+const ALLOWED = [/^items$/, /^pnl$/, /^income$/, /^standard-qr$/, /^owed$/, /^costs$/, /^expenses$/, /^expenses\/EXP-[A-Z0-9]{8}$/, /^expenses\/EXP-[A-Z0-9]{8}\/bill$/,
   /^projects$/, /^projects\/PRJ-[A-Z0-9]{6}$/, /^tasks$/, /^tasks\/TSK-[A-Z0-9]{6}$/];
 
 async function handle(request, { params }) {

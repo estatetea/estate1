@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Wallet, RefreshCw, AlertCircle } from 'lucide-react';
 import { Field, inputClass } from './form-bits';
 
-const METHODS = [['upi', 'UPI'], ['cash', 'Cash'], ['bank_transfer', 'Bank transfer'], ['other', 'Other']];
+const METHODS = [['upi', 'UPI'], ['standard_qr', 'Standard QR'], ['cash', 'Cash'], ['bank_transfer', 'Bank transfer'], ['other', 'Other']];
 
 // Owner records an off-Razorpay payment; Steward audits it and unlocks delivery.
 export const ManualPaymentForm = ({ order, headers, onSaved }) => {
@@ -46,13 +46,13 @@ export const ManualPaymentForm = ({ order, headers, onSaved }) => {
   return (
     <div className="space-y-4 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.03] p-4 animate-in fade-in" data-testid="manual-payment-form">
       <p className="flex items-center gap-2 text-sm text-[#e6d4a2]"><Wallet className="h-4 w-4" />Record a payment received outside Razorpay</p>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {METHODS.map(([value, label]) => (
           <button key={value} type="button" onClick={() => setMethod(value)} className={`h-10 rounded-lg border text-xs transition-colors ${method === value ? 'border-[#D4AF37]/70 bg-[#D4AF37]/10 text-[#f1dc9c]' : 'border-white/10 text-gray-400 hover:border-white/25'}`} data-testid={`manual-payment-method-${value}`}>{label}</button>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
-        <Field label="Payment reference" id="manual-payment-reference"><input id="manual-payment-reference" value={reference} onChange={e => setReference(e.target.value)} placeholder="UPI txn ID / receipt no." className={inputClass} data-testid="manual-payment-reference-input" /></Field>
+        <Field label="Payment reference" id="manual-payment-reference"><input id="manual-payment-reference" value={reference} onChange={e => setReference(e.target.value)} placeholder={method === 'standard_qr' ? 'Razorpay payment ID from the Standard QR alert (pay_…)' : 'UPI txn ID / receipt no.'} className={inputClass} data-testid="manual-payment-reference-input" /></Field>
         <Field label="Amount received ₹" id="manual-payment-amount"><input id="manual-payment-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={inputClass} data-testid="manual-payment-amount-input" /></Field>
       </div>
       <Field label="Note (optional)" id="manual-payment-note"><input id="manual-payment-note" value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Paid to 98xxxxxx via GPay" className={inputClass} data-testid="manual-payment-note-input" /></Field>
