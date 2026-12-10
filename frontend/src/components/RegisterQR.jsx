@@ -13,19 +13,27 @@ const CARDS = {
   pay: { title: 'Scan to pay Estate Tea', lines: ['Pay with any UPI app.', 'Enter the amount for your order.'], file: 'estate-tea-standard-qr.png' },
 };
 
-async function makeCard(kind = 'register', data = REGISTER_URL) {
-  // A shareable card: the QR on the brand's dark background, with a short line under it.
+async function makeCard(kind = 'register', data = REGISTER_URL, picture = '') {
+  // A shareable card: the QR on the brand's dark background, with a short line under it. picture: Razorpay's own QR
+  // image (when Razorpay gives no UPI code to draw from): the QR square is cut out of its poster.
   const meta = CARDS[kind];
-  const QR = await import('qrcode');
-  const qr = await QR.toDataURL(data, { margin: 1, width: 720, errorCorrectionLevel: 'M', color: { dark: '#0A0A0A', light: '#FFFFFF' } });
+  let qr = picture, crop = null;
+  if (!picture) {
+    const QR = await import('qrcode');
+    qr = await QR.toDataURL(data, { margin: 1, width: 720, errorCorrectionLevel: 'M', color: { dark: '#0A0A0A', light: '#FFFFFF' } });
+  }
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = qr; });
+  if (picture && img.height > img.width * 1.2) {
+    // Razorpay's tall poster: the QR sits in the middle band (the same cut Brew uses for invoice QRs).
+    crop = [img.width * .15, img.height * .385, img.width * .70, img.height * .265];
+  }
   const c = document.createElement('canvas'); c.width = 900; c.height = 1180;
   const g = c.getContext('2d');
   g.fillStyle = '#0A0A0A'; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = '#D4AF37'; g.textAlign = 'center';
   g.font = '300 54px Georgia, serif'; g.fillText('Estate Tea', 450, 110);
   g.fillStyle = '#FFFFFF'; g.fillRect(150, 170, 600, 600);
-  g.drawImage(img, 165, 185, 570, 570);
+  if (crop) g.drawImage(img, crop[0], crop[1], crop[2], crop[3], 165, 185, 570, 570); else g.drawImage(img, 165, 185, 570, 570);
   g.fillStyle = '#F5F5F0'; g.font = '400 40px system-ui, sans-serif'; g.fillText(meta.title, 450, 870);
   g.fillStyle = 'rgba(245,245,240,.6)'; g.font = '400 28px system-ui, sans-serif';
   g.fillText(meta.lines[0], 450, 935); g.fillText(meta.lines[1], 450, 975);
@@ -53,8 +61,8 @@ export function RegisterQRModal({ close, headers }) {
       if (tab === 'register') return makeCard('register');
       // The Standard QR (open-ended payments, any amount), made once by Steward with Razorpay.
       const r = await fetch('/api/admin/open-qr', { headers, cache: 'no-store' }); const b = await r.json().catch(() => ({}));
-      if (!r.ok || !b.upi) throw new Error(b.error || 'The Standard QR is not available right now.');
-      return makeCard('pay', b.upi);
+      if (!r.ok || !(b.upi || b.image)) throw new Error(b.error || 'The Standard QR is not available right now.');
+      return makeCard('pay', b.upi, b.upi ? '' : b.image);
     })().then(x => { if (live) setImg(x); }).catch(e => { if (live) setErr(e?.message || 'Could not make the QR code. Please try again.'); });
     return () => { live = false; };
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,7 +104,7 @@ export function RegisterQRModal({ close, headers }) {
       <div className="mt-4 grid grid-cols-3 gap-2">
         <button disabled={!img} onClick={share} className="flex flex-col items-center gap-1.5 rounded-xl border border-[#d5b56a]/30 bg-[#d5b56a]/10 px-2 py-3 text-[11px] text-[#efbd63] disabled:opacity-40"><Share2 className="h-4 w-4" />Share</button>
         <button disabled={!img} onClick={download} className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 px-2 py-3 text-[11px] text-gray-300 disabled:opacity-40"><Download className="h-4 w-4" />Download</button>
-        <button disabled={!img} onClick={copy} className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 px-2 py-3 text-[11px] text-gray-300">{copied ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}{copied ? 'Copied' : tab === 'register' ? 'Copy link' : 'Copy UPI link'}</button>
+        <button disabled={!img || !img.link} onClick={copy} className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 px-2 py-3 text-[11px] text-gray-300">{copied ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}{copied ? 'Copied' : tab === 'register' ? 'Copy link' : 'Copy UPI link'}</button>
       </div>
     </div>
   </div>;
