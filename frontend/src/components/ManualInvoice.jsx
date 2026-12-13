@@ -51,12 +51,14 @@ function pastCustomers(rows) {
 const prettyPhone = p => p && p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p;
 
 // Owner sends a Razorpay invoice (email + SMS). It becomes a normal "manual" order with an ET number.
-export function ManualInvoice({ headers }) {
+export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
+  // standardQr: a Standard QR payment being invoiced (13 Dec): {payment_id, amount, from}. The invoice is made already paid,
+  // with no payment link, and the customer gets their confirmation and bill.
   const [form, setForm] = useState({ name: '', email: '', phone: '', delivery_address: '', pincode: '', delivery_method: '', courier_fee: '', customer_type: 'home', business_name: '', gstin: '', gst_enabled: true });
   // What's on the invoice: any number of lines (tea packs, Christmas Spirit, Crumble, Classic), each with its own quantity.
   const [lines, setLines] = useState([{ id: '250g', qty: 1 }]);
   // The owner's own amount (the total to charge, GST included); empty = shop prices.
-  const [ownAmount, setOwnAmount] = useState('');
+  const [ownAmount, setOwnAmount] = useState(standardQr ? String(standardQr.amount) : '');
   // ...or a price per kg for the tea (e.g. Prem at ₹420 a kg): the total is worked out from it.
   const [priceMode, setPriceMode] = useState('total');
   const [ownRate, setOwnRate] = useState('');
@@ -195,7 +197,7 @@ export function ManualInvoice({ headers }) {
       if (priceMode === 'total' && ownAmount && !(Number(ownAmount) > 0)) { setBusy(false); return toast.error('Enter the amount in rupees, or leave it empty for shop prices'); }
       if (priceMode === 'kg' && ownRate && !(Number(ownRate) > 0 && orderKg > 0)) { setBusy(false); return toast.error('Enter the price per kg, with at least one tea pack on the invoice'); }
       const items = isCustom ? { product_id: 'custom', quantity: cQty, custom_title: custom.title.trim(), custom_gst_pct: custom.gst, extra_items: [] } : invoiceItems();
-      const r = await fetch('/api/admin/manual-invoices', { method: 'POST', headers: headersRef.current, body: JSON.stringify({ ...form, email: form.email.trim(), name: form.name.trim(), phone: form.phone.trim(), ...items, owner_total: isCustom ? cTotal : (agreed || 0), override_stock: overrideStock }) });
+      const r = await fetch('/api/admin/manual-invoices', { method: 'POST', headers: headersRef.current, body: JSON.stringify({ ...form, email: form.email.trim(), name: form.name.trim(), phone: form.phone.trim(), ...items, owner_total: isCustom ? cTotal : (agreed || 0), override_stock: overrideStock, ...(standardQr ? { paid_by_standard_qr: standardQr.payment_id } : {}) }) });
       const data = await r.json().catch(() => ({}));
       if (r.status === 409 && data.code === 'stock_warning') { setStockWarning(data); return; }
       if (!r.ok) throw new Error(data.error || 'Could not send the invoice');
@@ -203,7 +205,8 @@ export function ManualInvoice({ headers }) {
       if (overrideStock) toast.warning(stockLevel === 'shortfall'
         ? `Sent: ${data.estate_order_number} needs more tea than is in stock. Restock and update Inventory before fulfilling it.`
         : `Sent: ${data.estate_order_number} uses tea from your protected reserve.`);
-      if (data.email || data.phone) toast.success(`Invoice ${data.estate_order_number} sent to ${[data.email, data.phone].filter(Boolean).join(' and ')}`);
+      if (standardQr) toast.success(`${data.estate_order_number} created as paid (Standard QR). The customer gets their confirmation and bill.`, { duration: 8000 });
+      else if (data.email || data.phone) toast.success(`Invoice ${data.estate_order_number} sent to ${[data.email, data.phone].filter(Boolean).join(' and ')}`);
       else {
         try { if (data.invoice_url) await navigator.clipboard.writeText(data.invoice_url); } catch { /* copying is a convenience */ }
         toast.success(`Invoice ${data.estate_order_number} is ready. No email or mobile, so share the link yourself${data.invoice_url ? ' (copied): ' + data.invoice_url : ''}`, { duration: 15000 });
@@ -212,6 +215,7 @@ export function ManualInvoice({ headers }) {
       setWho(''); setFindWho(''); loadCustomers();
       if (isCustom && saveIt) await saveItem({ id: editing || '', title: custom.title.trim(), price: round2(cTotal / cQty), gst_pct: custom.gst }, true);
       setLines([{ id: '250g', qty: 1 }]); setOwnAmount(''); setOwnRate('');
+      if (standardQr && onDone) onDone(data);
       setCustom({ title: '', qty: 1, amount: '', gst: null }); setSaveIt(false); setEditing(null);
       load();
     } catch (e) { toast.error(e.message); } finally { setBusy(false); }
@@ -258,8 +262,10 @@ export function ManualInvoice({ headers }) {
 
   const input = 'w-full rounded-2xl bg-black/30 border border-white/10 px-4 py-3 text-white outline-none focus:border-[#d7a84b]/40';
   return <div className="rounded-[28px] border border-white/[.07] bg-gradient-to-b from-[#111] to-[#090909] p-5 sm:p-6">
-    <h2 className="text-xl text-[#efbd63]">Send an invoice</h2>
-    <p className="text-xs text-gray-500 mt-1">Razorpay emails and texts the customer a payment link. Ledger gives it an ET order number, and once it's paid the customer gets Estate Tea's confirmation with a tracking link.</p>
+    <h2 className="text-xl text-[#efbd63]">{standardQr ? 'Invoice a Standard QR payment' : 'Send an invoice'}</h2>
+    {standardQr ? <div className="mt-2 rounded-2xl border border-emerald-400/25 bg-emerald-400/[.05] p-3 text-xs leading-5 text-emerald-100">
+      Already paid: <b>{rupees(standardQr.amount)}</b> on the Standard QR{standardQr.from ? ` from ${standardQr.from}` : ''} ({standardQr.payment_id}). No payment link is sent: the order is created as paid, and the customer gets their confirmation and bill. The total must come to {rupees(standardQr.amount)}.
+    </div> : <p className="text-xs text-gray-500 mt-1">Razorpay emails and texts the customer a payment link. Ledger gives it an ET order number, and once it's paid the customer gets Estate Tea's confirmation with a tracking link.</p>}
     <div className="mt-4">
       <p className="text-[11px] text-gray-500 mb-1">Customer</p>
       {customers.length > 8 && who !== 'new' && <input value={findWho} onChange={e => setFindWho(e.target.value)} placeholder="Search by name or mobile" aria-label="Search past customers" className="mb-2 w-full rounded-2xl bg-black/30 border border-white/10 px-4 py-2.5 text-sm text-white outline-none focus:border-[#d7a84b]/40" />}
@@ -406,7 +412,7 @@ export function ManualInvoice({ headers }) {
         <button onClick={() => setStockWarning(null)} disabled={busy} className="rounded-2xl border border-white/10 py-2.5 text-sm text-gray-300">Cancel</button>
         <button onClick={() => send(true)} disabled={busy} className="rounded-2xl bg-amber-500 text-black py-2.5 text-sm font-medium disabled:opacity-50">{busy ? 'Sending…' : 'Send anyway'}</button>
       </div>
-    </div> : <button onClick={() => send(false)} disabled={busy} className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#c9983c] to-[#efc66d] text-black py-3 text-sm font-medium disabled:opacity-50">{busy ? 'Sending…' : `Send invoice for ${rupees(isCustom ? cTotal : total)}`}</button>}
+    </div> : <button onClick={() => send(false)} disabled={busy} className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#c9983c] to-[#efc66d] text-black py-3 text-sm font-medium disabled:opacity-50">{busy ? 'Sending…' : standardQr ? `Create paid invoice for ${rupees(isCustom ? cTotal : total)}` : `Send invoice for ${rupees(isCustom ? cTotal : total)}`}</button>}
     {!stockWarning && missing.length > 0 && <p className="mt-2 text-center text-xs text-amber-300/90">Still needed: {missing.join(', ')}.</p>}
     {sent.length > 0 && <div className="mt-5">
       <p className="text-xs uppercase tracking-[.14em] text-gray-500">Sent invoices</p>

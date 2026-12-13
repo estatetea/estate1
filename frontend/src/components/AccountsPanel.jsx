@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Download, Plus, Trash2, Camera, Check, ChevronLeft, Loader2 } from 'lucide-react';
+import { Download, Plus, Trash2, Camera, Check, ChevronLeft, Loader2, FileText, X } from 'lucide-react';
 import { ProductCosts } from './ProductCosts';
+import { ManualInvoice } from './ManualInvoice';
 
 // Accounts and projects (20 Nov): profit per item, monthly profit & loss, expenses with bill photos, who owes what,
 // and projects with budgets and a task board. The same panel in the owner app and the team app.
@@ -301,14 +302,21 @@ function Income({ api }) {
 }
 
 // ---- Standard QR: money paid on the open-ended QR (any amount), kept apart from orders (10 Dec) ----
-function StandardQR({ api }) {
-  const [d, setD] = useState(null);
-  useEffect(() => { api('standard-qr').then(setD).catch(e => toast.error(e.message)); }, [api]);
+function StandardQR({ api, headers }) {
+  const [d, setD] = useState(null), [invoicing, setInvoicing] = useState(null);
+  const load = useCallback(() => api('standard-qr').then(setD).catch(e => toast.error(e.message)), [api]);
+  useEffect(() => { load(); }, [load]);
   if (!d) return <Box><Loader2 className="mx-auto h-5 w-5 animate-spin text-gray-500" /></Box>;
   const when = iso => { try { return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
   const exportCsv = () => download('Estate-Tea-Standard-QR.csv', csv([['Estate Tea · Standard QR payments'], [], ['When', 'Amount', 'From', 'Razorpay payment', 'Order'],
     ...d.payments.map(p => [when(p.at), p.amount, p.from, p.payment_id, p.matched_order || 'Not matched']), [], ['All time', d.total.received, '', '', `${rs(d.total.unmatched)} not matched`]]));
   return <div className="space-y-4">
+    {invoicing && <div className="fixed inset-0 z-[110] overflow-y-auto bg-black/80 px-3 py-6 backdrop-blur-sm" onMouseDown={e => { if (e.target === e.currentTarget) setInvoicing(null); }}>
+      <div className="mx-auto w-full max-w-xl">
+        <div className="mb-2 flex justify-end"><button onClick={() => setInvoicing(null)} className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs text-gray-300"><X className="h-4 w-4" />Close</button></div>
+        <ManualInvoice headers={headers} standardQr={{ payment_id: invoicing.payment_id, amount: invoicing.amount, from: invoicing.from }} onDone={() => { setInvoicing(null); load(); }} />
+      </div>
+    </div>}
     <Box>
       <p className="text-[11px] uppercase tracking-[.2em] text-gray-500">Paid on the Standard QR</p>
       <p className="mt-2 text-4xl font-light text-[#efbd63]">{rs(d.total.received)}</p>
@@ -325,11 +333,14 @@ function StandardQR({ api }) {
         <div className="mt-3 divide-y divide-white/[.06]">{d.payments.map(p => <div key={p.payment_id} className="flex items-start justify-between gap-3 py-3">
           <div className="min-w-0"><p className="text-sm text-white">{rs(p.amount)}</p><p className="mt-0.5 truncate text-[11px] text-gray-500">{when(p.at)} · {p.from || 'UPI'}</p>
             <p className="mt-0.5 truncate text-[10px] text-gray-600">{p.payment_id}</p></div>
-          <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] ${p.matched_order ? 'border-emerald-400/25 text-emerald-300' : 'border-amber-300/25 text-amber-100'}`}>{p.matched_order || 'Not matched'}</span>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span className={`rounded-full border px-2.5 py-1 text-[11px] ${p.matched_order ? 'border-emerald-400/25 text-emerald-300' : 'border-amber-300/25 text-amber-100'}`}>{p.matched_order || 'Not matched'}</span>
+            {!p.matched_order && <button onClick={() => setInvoicing(p)} className="flex items-center gap-1 rounded-lg border border-[#d5b56a]/30 bg-[#d5b56a]/10 px-2.5 py-1.5 text-[11px] text-[#efbd63]"><FileText className="h-3.5 w-3.5" />Invoice this payment</button>}
+          </div>
         </div>)}</div>}
       {d.months.length > 0 && <div className="mt-4 border-t border-white/[.06] pt-3"><p className="text-[11px] uppercase tracking-[.16em] text-gray-500">By month</p>
         {d.months.map(m => <p key={m.month} className="mt-2 flex justify-between text-xs text-gray-400"><span>{monthName(m.month)} · {m.payments} payment{m.payments === 1 ? '' : 's'}</span><span className="text-white">{rs(m.received)}</span></p>)}</div>}
-      <p className="mt-3 text-[11px] leading-5 text-gray-600">Money paid on the Standard QR never creates an order. If a payment is for an order, open the order under Orders, choose Mark paid manually → Standard QR, and enter the Razorpay payment ID shown here: it then shows as matched, and the order counts in Income.</p>
+      <p className="mt-3 text-[11px] leading-5 text-gray-600">Money paid on the Standard QR never creates an order by itself. To bill someone for a payment, tap Invoice this payment: their order is created already paid, with no payment link, and they get their confirmation and bill. If a payment is for an order, open the order under Orders, choose Mark paid manually → Standard QR, and enter the Razorpay payment ID shown here: it then shows as matched, and the order counts in Income.</p>
     </Box>
   </div>;
 }
@@ -342,7 +353,7 @@ export function AccountsPanel({ headers, initial = 'profit' }) {
   return <div className="space-y-4">
     <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/[.07] p-1 sm:grid-cols-6">{tabs.map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`${chip(tab === id)} !px-1 text-[13px]`}>{l}</button>)}</div>
     {tab === 'income' && <Income api={api} />}
-    {tab === 'standard_qr' && <StandardQR api={api} />}
+    {tab === 'standard_qr' && <StandardQR api={api} headers={headers} />}
     {tab === 'profit' && <Profit api={api} headers={headers} />}
     {tab === 'expenses' && <Expenses api={api} projects={projects} />}
     {tab === 'owed' && <Owed api={api} />}
