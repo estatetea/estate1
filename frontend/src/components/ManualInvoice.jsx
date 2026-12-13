@@ -48,6 +48,18 @@ function pastCustomers(rows) {
   }
   return [...seen.values()].sort((a, b) => (a.name || a.business || a.phone).localeCompare(b.name || b.business || b.phone));
 }
+
+// People registered with Brew who haven't ordered yet (13 Dec): added to the list with what they gave Brew.
+function withRegistered(past, registered) {
+  const have = new Set(past.map(c => c.key));
+  const extra = (registered || []).map(r => {
+    const phone = String(r.phone || '').replace(/\D/g, '').slice(-10);
+    return { key: phone.length === 10 ? `p${phone}` : `e${(r.email || '').toLowerCase()}`, name: (r.name || '').trim(), email: (r.email || '').trim().toLowerCase(),
+             phone: phone.length === 10 ? phone : '', address: (r.address || '').trim(), pin: String(r.pincode || '').replace(/\D/g, '').slice(0, 6),
+             business: (r.business_name || '').trim(), gstin: r.gstin || '', type: r.customer_type === 'business' ? 'business' : 'home', orders: 0, last: '', registered: true };
+  }).filter(c => c.name && !have.has(c.key));
+  return [...past, ...extra].sort((a, b) => (a.name || a.business || a.phone).localeCompare(b.name || b.business || b.phone));
+}
 const prettyPhone = p => p && p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p;
 
 // Owner sends a Razorpay invoice (email + SMS). It becomes a normal "manual" order with an ET number.
@@ -154,8 +166,12 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
   // The people who've ordered before, for the Customer dropdown.
   const loadCustomers = useCallback(async () => {
     try {
-      const r = await fetch('/api/admin/orders?limit=1000', { headers: headersRef.current, cache: 'no-store' });
-      if (r.ok) { const rows = await r.json(); setCustomers(pastCustomers(Array.isArray(rows) ? rows : [])); }
+      const [r, reg] = await Promise.all([
+        fetch('/api/admin/orders?limit=1000', { headers: headersRef.current, cache: 'no-store' }),
+        fetch('/api/admin/registered-customers', { headers: headersRef.current, cache: 'no-store' }).then(x => x.ok ? x.json() : { customers: [] }).catch(() => ({ customers: [] })),
+      ]);
+      const rows = r.ok ? await r.json() : [];
+      setCustomers(withRegistered(pastCustomers(Array.isArray(rows) ? rows : []), reg.customers));
     } catch { /* the fields still work by hand */ }
   }, [auth]);
   useEffect(() => { loadCustomers(); }, [loadCustomers]);
@@ -272,13 +288,13 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
       <div className="flex gap-2">
         <select value={who === 'new' ? '' : who} onChange={e => chooseCustomer(e.target.value)} aria-label="Choose a customer who has ordered before"
           className="min-w-0 flex-1 rounded-2xl bg-black/30 border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-[#d7a84b]/40">
-          <option value="" className="bg-[#111]">{who === 'new' ? 'New customer (fill in below)' : customers.length ? `Choose someone who's ordered before (${shownCustomers.length})` : 'No past customers found yet'}</option>
-          {shownCustomers.map(c => <option key={c.key} value={c.key} className="bg-[#111]">{c.name || c.business || prettyPhone(c.phone) || c.email}{c.business && c.name ? ` (${c.business})` : ''}{c.phone ? ` · ${prettyPhone(c.phone)}` : ''}{c.orders > 1 ? ` · ${c.orders} orders` : ''}</option>)}
+          <option value="" className="bg-[#111]">{who === 'new' ? 'New customer (fill in below)' : customers.length ? `Choose a customer (${shownCustomers.length})` : 'No customers found yet'}</option>
+          {shownCustomers.map(c => <option key={c.key} value={c.key} className="bg-[#111]">{c.name || c.business || prettyPhone(c.phone) || c.email}{c.business && c.name ? ` (${c.business})` : ''}{c.phone ? ` · ${prettyPhone(c.phone)}` : ''}{c.orders > 1 ? ` · ${c.orders} orders` : c.registered ? ' · registered, no orders yet' : ''}</option>)}
         </select>
         <button type="button" onClick={() => chooseCustomer('new')} aria-label="Add a new customer"
           className={`shrink-0 rounded-2xl border px-4 text-sm ${who === 'new' ? 'border-[#D4AF37]/70 bg-[#D4AF37]/10 text-[#f1dc9c]' : 'border-white/10 text-gray-300'}`}>+ New</button>
       </div>
-      {who && who !== 'new' && <p className="mt-1 px-1 text-[11px] text-gray-500">Filled in from their last order{customers.find(c => c.key === who)?.last ? ` (${customers.find(c => c.key === who).last})` : ''}. Change anything below if it's different this time.</p>}
+      {who && who !== 'new' && <p className="mt-1 px-1 text-[11px] text-gray-500">{customers.find(c => c.key === who)?.registered ? 'Filled in from what they registered with Brew' : `Filled in from their last order${customers.find(c => c.key === who)?.last ? ` (${customers.find(c => c.key === who).last})` : ''}`}. Change anything below if it's different this time.</p>}
       {who === 'new' && <p className="mt-1 px-1 text-[11px] text-gray-500">Enter the new customer's name and mobile number below.</p>}
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2">
