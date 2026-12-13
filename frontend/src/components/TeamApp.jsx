@@ -13,6 +13,7 @@ import { TeaPurchases } from './TeaPurchases';
 import { ManualInvoice } from './ManualInvoice';
 import { LedgerMail } from './LedgerMail';
 import { ReportsPanel } from './AIOpsSwipePanel';
+import { RegisterQRButton } from './RegisterQR';
 
 // The team app (20 Nov): the owner's teammates run orders, deliveries, stock and invoices. No WhatsApp, Brew, Aegis,
 // approvals or settings here (the server refuses those to a team login too).
@@ -185,7 +186,8 @@ export default function TeamApp() {
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <div className="flex items-center gap-3"><img src={LOGO} alt="" className="h-8 w-8 object-contain" />
           <div><p className="text-sm text-[#D4AF37]">Estate Tea · Team {festive() && <Holly className="inline-block align-middle w-5 h-4 -mt-0.5" />} <span className="ml-1 rounded-full border border-[#D4AF37]/50 px-1.5 py-px text-[9px] tracking-[.15em]">BETA</span></p><p className="text-[11px] text-gray-500">{session.name ? `Signed in as ${session.name}` : ''}</p></div></div>
-        <button onClick={() => signOut()} className="flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs text-gray-300"><LogOut className="h-3.5 w-3.5" />Sign out</button>
+        <div className="flex items-center gap-2"><RegisterQRButton headers={headers} registerOnly label="QR code" />
+        <button onClick={() => signOut()} className="flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs text-gray-300"><LogOut className="h-3.5 w-3.5" />Sign out</button></div>
       </div>
       {festive() && <><div className="et-ribbon" /><FairyLights /></>}
       <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2">

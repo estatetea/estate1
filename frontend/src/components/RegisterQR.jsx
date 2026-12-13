@@ -2,6 +2,7 @@
 // The owner's registration QR (10 Dec): people who haven't registered scan it, WhatsApp opens with
 // "Hi Brew! I'd like to register with Estate Tea.", and Brew sends them the details form straight away.
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { QrCode, X, Download, Share2, Copy, Check } from 'lucide-react';
 
 const BREW_NUMBER = '919742668951';
@@ -41,18 +42,22 @@ async function makeCard(kind = 'register', data = REGISTER_URL, picture = '') {
   return { qr, card: c.toDataURL('image/png'), file: meta.file, link: kind === 'register' ? REGISTER_URL : data };
 }
 
-export function RegisterQRButton({ headers }) {
+export function RegisterQRButton({ headers, registerOnly = false, label = '' }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" aria-label="QR codes: registration and Standard QR" title="QR codes" onClick={() => setOpen(true)}
+    {label ? <button type="button" aria-label="Registration QR code" onClick={() => setOpen(true)}
+      className="flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs text-gray-300 hover:text-[#efbd63]">
+      <QrCode className="h-3.5 w-3.5" />{label}
+    </button> : <button type="button" aria-label="QR codes: registration and Standard QR" title="QR codes" onClick={() => setOpen(true)}
       className="shrink-0 w-10 h-10 rounded-xl border border-white/[.07] bg-white/[.025] grid place-items-center text-gray-400 hover:text-[#efbd63] hover:border-[#d7a84b]/30 transition-colors">
       <QrCode className="w-4 h-4" />
-    </button>
-    {open && <RegisterQRModal headers={headers} close={() => setOpen(false)} />}
+    </button>}
+    {open && <RegisterQRModal headers={headers} registerOnly={registerOnly} close={() => setOpen(false)} />}
   </>;
 }
 
-export function RegisterQRModal({ close, headers }) {
+export function RegisterQRModal({ close, headers, registerOnly = false }) {
+  // registerOnly: the team (beta) app shows the registration QR only; the Standard QR stays in the owner's app.
   const [tab, setTab] = useState('register');
   const [img, setImg] = useState(null), [copied, setCopied] = useState(false), [err, setErr] = useState('');
   useEffect(() => {
@@ -80,7 +85,16 @@ export function RegisterQRModal({ close, headers }) {
       } else { download(); }
     } catch (e) { if (e?.name !== 'AbortError') setErr('Sharing is not available here. Use Download instead.'); }
   };
-  const download = () => { const a = document.createElement('a'); a.href = img.card; a.download = img.file; a.click(); };
+  const download = async () => {
+    // A real file download (a blob link works in Safari and installed home-screen apps, where a data link may not).
+    try {
+      const url = URL.createObjectURL(await blob());
+      const a = document.createElement('a'); a.href = url; a.download = img.file; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast.success('QR code downloaded');
+    } catch { window.open(img.card, '_blank'); }
+  };
   const copy = async () => { try { await navigator.clipboard.writeText(tab === 'register' ? REGISTER_URL : img?.link || ''); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { setErr('Could not copy the link.'); } };
   return <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
     <div role="dialog" aria-modal="true" aria-label="Registration QR code" className="w-full max-w-sm rounded-[24px] border border-[#d5b56a]/25 bg-[#111] p-5 shadow-2xl shadow-black/60">
@@ -89,10 +103,10 @@ export function RegisterQRModal({ close, headers }) {
           <h2 className="mt-1 text-xl font-light text-[#f1cf8b]">{tab === 'register' ? 'Registration QR' : 'Standard QR'}</h2></div>
         <button onClick={close} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-gray-400 hover:text-white"><X className="h-4 w-4" /></button>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-white/10 p-1">
+      {!registerOnly && <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-white/10 p-1">
         {[['register', 'Register'], ['pay', 'Standard QR']].map(([id, label]) => <button key={id} onClick={() => setTab(id)}
           className={`rounded-lg px-3 py-2 text-xs ${tab === id ? 'bg-[#d5b56a]/15 text-[#efbd63]' : 'text-gray-500 hover:text-gray-200'}`}>{label}</button>)}
-      </div>
+      </div>}
       <p className="mt-3 text-xs leading-5 text-gray-400">{tab === 'register'
         ? 'Scanning opens WhatsApp with Brew. Brew sends them the details form straight away, and their name and address are saved for every order.'
         : 'One payment QR for any amount, separate from each order\'s own invoice QR. Payments to it aren\'t tied to an order: you get a message for each one, then mark the right order paid (Manual payment). Brew sends it only when you tell him to ("send Kevin the Standard QR").'}</p>
