@@ -114,7 +114,10 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
   const testTotal = isTest ? 1 : 0;
   // Free delivery for more than 500 g within 10 km, and more than 750 g beyond (third-party; Estate Tea pays).
   const orderKg = isTest ? 0 : teaRows.reduce((s, l) => s + packOf(l.id).kg * l.qty, 0);
-  const freeOwn = orderKg > 0.5 + 1e-9, freeFar = orderKg > 0.75 + 1e-9;
+  // Outside Bangalore (anywhere in India, the owner's manual invoice only): always by courier, at the courier and postage cost he enters.
+  const pinNow = form.pincode.replace(/\D/g, '');
+  const outside = pinNow.length === 6 && (quote?.found ? quote.in_bangalore === false : !pinNow.startsWith('560'));
+  const freeOwn = orderKg > 0.5 + 1e-9, freeFar = !outside && orderKg > 0.75 + 1e-9;
   const ownFee = freeOwn ? 0 : (quote?.own_delivery_fee ?? OWN_DELIVERY_FEE);
   const shopDeliveryFee = form.delivery_method === 'own_delivery' ? ownFee : form.delivery_method === 'third_party_courier' ? (freeFar ? 0 : Math.max(0, Number(form.courier_fee) || 0)) : 0;
   const rateTotal = Number(ownRate) > 0 && orderKg > 0 ? Math.round((orderKg * Number(ownRate) * (form.gst_enabled ? 1 + GST_RATE : 1) + drinkTotal) * 100) / 100 : 0;
@@ -200,11 +203,11 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
     form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) && 'a correct email address (or leave it empty)',
     form.customer_type === 'business' && !form.business_name.trim() && 'the business name',
     !isCustom && form.gst_enabled && form.customer_type === 'business' && !GSTIN.test(form.gstin) && 'a valid GSTIN',
-    form.delivery_method === 'third_party_courier' && !freeFar && !(Number(form.courier_fee) > 0) && 'the third-party delivery cost',
+    form.delivery_method === 'third_party_courier' && !freeFar && !(Number(form.courier_fee) > 0) && (outside ? 'the courier and postage cost' : 'the third-party delivery cost'),
   ].filter(Boolean);
   const send = async (overrideStock = false) => {
     if (missing.length) return toast.error(`Please add ${missing.join(', ')}`);
-    if (form.delivery_method === 'third_party_courier' && !freeFar && !(Number(form.courier_fee) > 0)) return toast.error('Enter what the third-party delivery service will cost');
+    if (form.delivery_method === 'third_party_courier' && !freeFar && !(Number(form.courier_fee) > 0)) return toast.error(outside ? 'Enter the courier and postage cost' : 'Enter what the third-party delivery service will cost');
     if (form.customer_type === 'business' && !form.business_name.trim()) return toast.error('Enter the business name');
     if (!isCustom && form.gst_enabled && form.customer_type === 'business' && !GSTIN.test(form.gstin)) return toast.error('With GST on, a business invoice needs a valid 15-character GSTIN');
     setBusy(true);
@@ -263,6 +266,7 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
         if (!live) return;
         setQuote(q);
         if (q.found) setForm(f => ({ ...f, delivery_method: q.local ? 'own_delivery' : 'third_party_courier' }));
+        else if (!pin.startsWith('560')) setForm(f => ({ ...f, delivery_method: 'third_party_courier' }));   // outside Bangalore: courier
       }).catch(() => live && setQuote({ found: false, message: "Couldn't measure the distance, so choose the delivery yourself.", own_delivery_allowed: true, courier_allowed: true }));
     return () => { live = false; };
   }, [form.pincode]);
@@ -324,16 +328,16 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
       <input value={form.phone} onChange={e => set('phone', e.target.value)} inputMode="tel" placeholder="Mobile number (optional, for SMS)" className={input} />
       <textarea value={form.delivery_address} onChange={e => set('delivery_address', e.target.value)} rows={2} placeholder="Delivery address (optional, printed on the bill)" className={`${input} sm:col-span-2 resize-none`} />
       <input value={form.pincode} onChange={e => set('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" placeholder="PIN code (optional)" className={input} />
-      <p className={`self-center text-xs ${quote?.found === false ? 'text-amber-400' : 'text-gray-400'}`}>{quote?.loading ? 'Measuring the distance…' : quote?.message || 'Type the PIN to measure the distance.'}</p>
+      <p className={`self-center text-xs ${outside ? 'text-amber-300' : quote?.found === false ? 'text-amber-400' : 'text-gray-400'}`}>{quote?.loading ? 'Measuring the distance…' : outside ? `Outside Bangalore${quote?.place ? ` (${quote.place})` : ''}: goes by courier. Enter the courier and postage cost below; it's added to the invoice.` : quote?.message || 'Type the PIN to measure the distance.'}</p>
     </div>
     <div className="mt-2">
       <p className="text-[11px] text-gray-500">Delivery <WhyInfo className="ml-1" text={deliveryWhy} /></p>
       <div className="mt-1 grid grid-cols-3 gap-2">
-        {[['own_delivery', `Estate Tea · ${rupees(ownFee)}`, ownAllowed], ['third_party_courier', 'Third-party', courierAllowed], ['', 'No charge', true]].filter(o => o[2]).map(([value, label]) =>
+        {[['own_delivery', `Estate Tea · ${rupees(ownFee)}`, ownAllowed], ['third_party_courier', outside ? 'Courier' : 'Third-party', courierAllowed || outside], ['', 'No charge', true]].filter(o => o[2] && !(outside && o[0] === 'own_delivery')).map(([value, label]) =>
           <button key={value || 'none'} type="button" onClick={() => set('delivery_method', value)}
             className={`rounded-2xl border px-2 py-2.5 text-xs ${form.delivery_method === value ? 'border-[#D4AF37]/70 bg-[#D4AF37]/10 text-[#f1dc9c]' : 'border-white/10 text-gray-400'}`}>{label}</button>)}
       </div>
-      {form.delivery_method === 'third_party_courier' && freeFar && <p className="text-xs text-emerald-300/80">Over 750 g: delivery is free for the customer.</p>}{form.delivery_method === 'third_party_courier' && !freeFar && <input value={form.courier_fee} onChange={e => set('courier_fee', e.target.value)} type="number" min="1" inputMode="decimal" placeholder="What the third-party delivery service will cost (₹)" className={`${input} mt-2`} />}
+      {form.delivery_method === 'third_party_courier' && freeFar && <p className="text-xs text-emerald-300/80">Over 750 g: delivery is free for the customer.</p>}{form.delivery_method === 'third_party_courier' && !freeFar && <input value={form.courier_fee} onChange={e => set('courier_fee', e.target.value)} type="number" min="1" inputMode="decimal" placeholder={outside ? 'Courier and postage cost (₹)' : 'What the third-party delivery service will cost (₹)'} className={`${input} mt-2`} />}
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2">
       {[['products', 'Our products'], ['custom', 'Custom item']].map(([v, label]) =>
