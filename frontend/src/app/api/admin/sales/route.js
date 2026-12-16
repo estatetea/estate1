@@ -31,6 +31,8 @@ export async function GET(request) {
     const website = [], ai = [], manual = [];
     for (const o of rows) {
       if (String(o.source || '').toLowerCase() === 'owner_test') continue; // ₹1 live payment tests are not sales
+      // A cancelled order is not a sale (16 Dec: two cancelled ₹900 invoices were still counted as "awaiting payment").
+      if ([o.status, o.delivery_status, o.payment_status].some(v => String(v || '').toUpperCase() === 'CANCELLED')) continue;
       const source = String(o.source || '').toLowerCase();
       // Brew's WhatsApp orders go through the invoice desk (source "manual") but are marked order_channel "whatsapp": agent sales.
       const viaBrew = String(o.order_channel || o.channel || '').toLowerCase() === 'whatsapp';
