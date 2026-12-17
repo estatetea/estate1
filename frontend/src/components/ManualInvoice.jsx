@@ -123,6 +123,8 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
   const rateTotal = Number(ownRate) > 0 && orderKg > 0 ? Math.round((orderKg * Number(ownRate) * (form.gst_enabled ? 1 + GST_RATE : 1) + drinkTotal) * 100) / 100 : 0;
   const agreed = isTest ? 0 : priceMode === 'kg' ? rateTotal : (Number(ownAmount) > 0 ? Math.round(Number(ownAmount) * 100) / 100 : 0);
   const deliveryFee = agreed ? 0 : shopDeliveryFee;   // your own amount includes delivery
+  // A courier cost typed next to your own total shows as its own line inside it (17 Dec): never dropped.
+  const courierInTotal = agreed && form.delivery_method === 'third_party_courier' && Number(form.courier_fee) > 0 ? Math.round(Number(form.courier_fee) * 100) / 100 : 0;
   const round2 = v => Math.round(v * 100) / 100;
   // GST: tea and its delivery at 5%; Christmas Spirit's price already includes its 18% (delivery goes at 18% when it's the drink alone).
   const drinkGst = drinkRow && form.gst_enabled ? round2(drinkRows.reduce((s, l) => { const t = packOf(l.id).price * l.qty; return s + t - t / (1 + packOf(l.id).gstRate); }, 0)) : 0;
@@ -406,8 +408,8 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
         : <input value={ownRate} onChange={e => setOwnRate(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" aria-label="Price per kg"
             placeholder="Price per kg of tea, before GST (e.g. 420)" className={`${input} mt-2`} />}
       <p className="mt-1 text-[11px] text-gray-500">{priceMode === 'kg'
-        ? (rateTotal ? `${Math.round(orderKg * 1000) / 1000} kg × ${rupees(Number(ownRate))}${form.gst_enabled ? ' + 5% GST' : ''}${drinkRow ? ` + Christmas items ${rupees(drinkTotal)}` : ''} = ${rupees(rateTotal)}, delivery included. The first-order discount doesn't apply.` : 'Type the rate per kg (before GST) for the tea on this invoice.')
-        : (agreed ? `The customer pays exactly ${rupees(agreed)}${form.gst_enabled ? ', GST worked out inside it' : ''}, delivery included. The first-order discount doesn't apply.` : 'Type the total you want to charge (GST included) to set your own price.')}</p>
+        ? (rateTotal ? `${Math.round(orderKg * 1000) / 1000} kg × ${rupees(Number(ownRate))}${form.gst_enabled ? ' + 5% GST' : ''}${drinkRow ? ` + Christmas items ${rupees(drinkTotal)}` : ''} = ${rupees(rateTotal)}${courierInTotal ? `, with the ${rupees(courierInTotal)} courier shown as its own line inside it` : ', delivery included'}. The first-order discount doesn't apply.` : 'Type the rate per kg (before GST) for the tea on this invoice.')
+        : (agreed ? `The customer pays exactly ${rupees(agreed)}${form.gst_enabled ? ', GST worked out inside it' : ''}${courierInTotal ? `, with the ${rupees(courierInTotal)} courier shown as its own line inside it` : ', delivery included'}. The first-order discount doesn't apply.` : 'Type the total you want to charge (GST included) to set your own price.')}</p>
     </div>}
     {isCustom ? <div className="mt-3 rounded-2xl border border-white/[.07] p-4 text-xs text-gray-400 space-y-1">
       <div className="flex justify-between"><span>{custom.title.trim() || 'Your item'} × {cQty}</span><span>{rupees(round2(cTotal - cGst))}</span></div>
@@ -419,6 +421,7 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
       {!agreed && form.gst_enabled && !isTest && teaGst > 0 && <div className="flex justify-between"><span>GST ({teaRows.length ? `5% on tea${deliveryFee > 0 ? ' and delivery' : ''}` : `${(drinkPack?.gstRate || 0) * 100}% on delivery`})</span><span>{rupees(teaGst)}</span></div>}
       {!agreed && form.gst_enabled && drinkRow && <div className="flex justify-between text-gray-500"><span>GST inside the Christmas items</span><span>{rupees(drinkGst)}</span></div>}
       {!form.gst_enabled && !isTest && <div className="flex justify-between text-gray-500"><span>GST</span><span>Off</span></div>}
+      {courierInTotal > 0 && <div className="flex justify-between"><span>Delivery ({outside ? 'courier and postage' : 'third-party service'}), inside your total</span><span>{rupees(courierInTotal)}</span></div>}
       {agreed > 0 && <div className="flex justify-between text-gray-500"><span>Shop price would be</span><span>{rupees(shopTotal)}</span></div>}
       <div className="flex justify-between text-sm text-white"><span>Total{agreed ? ' (your amount)' : ''}</span><span className="text-[#efbd63]">{rupees(total)}</span></div>
     </div>}
