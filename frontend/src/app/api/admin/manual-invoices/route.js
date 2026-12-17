@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyStaff } from '@/lib/team-auth';
 import { STEWARD_URL } from '@/lib/steward';
+import { BREW_URL } from '@/lib/account';
 
 const OWNER_KEY = (process.env.OWNER_CONTROL_KEY || process.env.STEWARD_OWNER_CONTROL_KEY || '').trim();
 const INTERNAL_KEY = process.env.INTERNAL_SERVICE_KEY || OWNER_KEY;
@@ -43,7 +44,22 @@ export async function POST(request) {
       body: JSON.stringify({ owner_key: OWNER_KEY, name: String(body.name || '').slice(0, 120), email, phone: String(body.phone || '').slice(0, 20), delivery_address: String(body.delivery_address || '').slice(0, 500), pincode: String(body.pincode || '').replace(/\D/g, '').slice(0, 6), delivery_method: ['own_delivery', 'third_party_courier'].includes(body.delivery_method) ? body.delivery_method : '', courier_fee: Math.max(0, Number(body.courier_fee) || 0), customer_type: body.customer_type === 'business' ? 'business' : 'home', business_name: String(body.business_name || '').slice(0, 120), gstin: String(body.gstin || '').toUpperCase().replace(/\s/g, '').slice(0, 15), gst_enabled: body.gst_enabled !== false, product_id: body.product_id, quantity, override_stock: body.override_stock === true, ...(extra.length ? { extra_items: extra } : {}), ...(ownerTotal > 0 && body.product_id !== 'test' ? { owner_total: ownerTotal } : {}), ...(custom ? { custom_title: customTitle, custom_gst_pct: customGst, extra_items: [] } : {}), ...(/^pay_[A-Za-z0-9]{6,30}$/.test(String(body.paid_by_standard_qr || '')) ? { paid_by_standard_qr: String(body.paid_by_standard_qr) } : {}) }),
     });
     const data = await r.json().catch(() => ({}));
-    if (r.ok) return NextResponse.json(data, { status: r.status });
+    if (r.ok) {
+      // Brew sends it on WhatsApp too, with its QR (17 Dec), or as soon as their chat opens. Never blocks the invoice.
+      let whatsapp = null;
+      if (data.phone && data.invoice_url && body.product_id !== 'test') {
+        try {
+          const b = await fetch(`${BREW_URL}/brew/owner-invoice/whatsapp`, {
+            method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'x-internal-service-key': process.env.INTERNAL_SERVICE_KEY || '' },
+            body: JSON.stringify({ phone: data.phone, estate_order_number: data.estate_order_number, total: data.total_amount, invoice_url: data.invoice_url,
+              qr_image_url: data.qr_image_url || null, qr_upi_string: data.qr_upi_string || null, order_id: data.order_id }),
+            signal: AbortSignal.timeout(25000),
+          });
+          whatsapp = b.ok ? await b.json().catch(() => null) : { whatsapp: 'failed', message: 'Brew couldn\'t send it on WhatsApp just now; it went by SMS and email.' };
+        } catch { whatsapp = { whatsapp: 'failed', message: 'Brew couldn\'t be reached, so it went by SMS and email only.' }; }
+      }
+      return NextResponse.json({ ...data, ...(whatsapp ? { whatsapp } : {}) }, { status: r.status });
+    }
     // Over-stock is a warning for the owner: pass the numbers through so the form can offer "Send anyway".
     const detail = data.detail;
     if (detail && typeof detail === 'object' && detail.code === 'stock_warning') return NextResponse.json({ error: detail.message, ...detail }, { status: 409 });

@@ -225,7 +225,10 @@ export function ManualInvoice({ headers, standardQr = null, onDone = null }) {
         ? `Sent: ${data.estate_order_number} needs more tea than is in stock. Restock and update Inventory before fulfilling it.`
         : `Sent: ${data.estate_order_number} uses tea from your protected reserve.`);
       if (standardQr) toast.success(`${data.estate_order_number} created as paid (Standard QR). The customer gets their confirmation and bill.`, { duration: 8000 });
-      else if (data.email || data.phone) toast.success(`Invoice ${data.estate_order_number} sent to ${[data.email, data.phone].filter(Boolean).join(' and ')}`);
+      else if (data.email || data.phone) {
+        toast.success(`Invoice ${data.estate_order_number} sent to ${[data.email, data.phone].filter(Boolean).join(' and ')}`);
+        if (data.whatsapp?.message) (data.whatsapp.whatsapp === 'sent' ? toast.success : toast.warning)(data.whatsapp.message, { duration: 9000 });
+      }
       else {
         try { if (data.invoice_url) await navigator.clipboard.writeText(data.invoice_url); } catch { /* copying is a convenience */ }
         toast.success(`Invoice ${data.estate_order_number} is ready. No email or mobile, so share the link yourself${data.invoice_url ? ' (copied): ' + data.invoice_url : ''}`, { duration: 15000 });
