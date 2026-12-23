@@ -60,13 +60,15 @@ export function RegisterQRModal({ close, headers, registerOnly = false }) {
   // registerOnly: the team (beta) app shows the registration QR only; the Standard QR stays in the owner's app.
   const [tab, setTab] = useState('register');
   const [img, setImg] = useState(null), [copied, setCopied] = useState(false), [err, setErr] = useState('');
+  const [qrState, setQrState] = useState(null);   // Razorpay's live state of the Standard QR (23 Dec)
   useEffect(() => {
-    let live = true; setImg(null); setErr('');
+    let live = true; setImg(null); setErr(''); setQrState(null);
     (async () => {
       if (tab === 'register') return makeCard('register');
       // The Standard QR (open-ended payments, any amount), made once by Steward with Razorpay.
       const r = await fetch('/api/admin/open-qr', { headers, cache: 'no-store' }); const b = await r.json().catch(() => ({}));
       if (!r.ok || !(b.upi || b.image)) throw new Error(b.error || 'The Standard QR is not available right now.');
+      if (live) setQrState({ status: b.status || null, renewed: b.renewed || null });
       return makeCard('pay', b.upi, b.upi ? '' : b.image);
     })().then(x => { if (live) setImg(x); }).catch(e => { if (live) setErr(e?.message || 'Could not make the QR code. Please try again.'); });
     return () => { live = false; };
@@ -110,6 +112,8 @@ export function RegisterQRModal({ close, headers, registerOnly = false }) {
       <p className="mt-3 text-xs leading-5 text-gray-400">{tab === 'register'
         ? 'Scanning opens WhatsApp with Brew. Brew sends them the details form straight away, and their name and address are saved for every order.'
         : 'One payment QR for any amount, separate from each order\'s own invoice QR. Payments to it aren\'t tied to an order: you get a message for each one, then mark the right order paid (Manual payment). Brew sends it only when you tell him to ("send Kevin the Standard QR").'}</p>
+      {tab === 'pay' && qrState?.renewed && <p className="mt-3 rounded-xl border border-amber-300/30 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100">Razorpay had closed the old Standard QR{qrState.renewed.close_reason ? ` (${String(qrState.renewed.close_reason).replace(/_/g, ' ')})` : ''}, so payments to it were failing. This is a new one: share or print it again. The old one no longer works.</p>}
+      {tab === 'pay' && !qrState?.renewed && qrState?.status && <p className={`mt-3 text-xs ${qrState.status === 'active' ? 'text-emerald-300/90' : 'text-amber-300'}`}>{qrState.status === 'active' ? 'Checked with Razorpay just now: this QR is live and taking payments.' : `Razorpay says this QR is ${qrState.status}.`}</p>}
       <div className="mt-4 overflow-hidden rounded-2xl border border-white/[.07] bg-black">
         {img ? <img src={img.card} alt={tab === 'register' ? "QR code to register with Estate Tea on WhatsApp" : "Estate Tea Standard QR: pay any amount with any UPI app"} className="block w-full" />
           : <div className="grid aspect-[900/1180] place-items-center text-xs text-gray-500">{err || 'Making the QR code…'}</div>}

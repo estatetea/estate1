@@ -19,6 +19,6 @@ export async function GET(request) {
       if (img.ok && type.startsWith('image/')) image = `data:${type};base64,${Buffer.from(await img.arrayBuffer()).toString('base64')}`;
     }
     if (!b.qr_upi_string && !image) return NextResponse.json({ error: 'The Standard QR is not available right now.' }, { status: 502 });
-    return NextResponse.json({ upi: b.qr_upi_string || '', image }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ upi: b.qr_upi_string || '', image, status: b.razorpay_status || null, renewed: b.renewed || null }, { headers: { 'Cache-Control': 'no-store' } });
   } catch { return NextResponse.json({ error: 'Could not reach Steward' }, { status: 502 }); }
 }
