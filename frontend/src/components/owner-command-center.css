@@ -1,17 +1,17 @@
 /* Owner command-centre theme.
    Deliberately scoped: public storefront, checkout and payment pages are not affected. */
 .owner-command-center {
-  --owner-bg: #0d0c0b;
-  --owner-panel: #161411;
-  --owner-panel-raised: #1c1915;
-  --owner-border: #3a342a;
+  --owner-bg: #0c0b0a;
+  --owner-panel: #1b1916;
+  --owner-panel-raised: #221f1b;
+  --owner-border: #3d372e;
   --owner-text: #f5f2eb;
   --owner-muted: #a6a39b;
   --owner-gold: #d5b56a;
   --owner-gold-strong: #e4c77f;
   --owner-gold-wash: rgba(213, 181, 106, .10);
   color: var(--owner-text);
-  background: var(--owner-bg) !important;
+  background: radial-gradient(110% 60% at 50% -12%, rgba(241,233,218,.13) 0%, rgba(241,233,218,.05) 40%, rgba(241,233,218,0) 70%) fixed, linear-gradient(180deg, #14120f 0%, #0e0d0b 55%, #0b0a09 100%) fixed, var(--owner-bg) !important;
   min-height: 100vh;
 }
 .owner-command-center :where(button, input, textarea, select) { font: inherit; }
@@ -44,7 +44,7 @@
 .owner-command-center article[class*="bg-gradient-to-b"],
 .owner-command-center section[class*="bg-gradient-to-b"],
 .owner-command-center main > div[class*="bg-gradient-to-b"] {
-  background: linear-gradient(160deg, #1a1814 0%, #12110f 100%);
+  background: linear-gradient(160deg, rgba(241,233,218,.085) 0%, rgba(241,233,218,.035) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 244, 220, .035);
 }
 .owner-command-center [class*="text-[#efbd63]"],
@@ -66,8 +66,8 @@
 .owner-command-center textarea,
 .owner-command-center select {
   color: var(--owner-text);
-  background-color: #111;
-  border-color: #3b3831;
+  background-color: #161411;
+  border-color: #453e33;
 }
 .owner-command-center input::placeholder,
 .owner-command-center textarea::placeholder { color: #77746d; }
@@ -76,7 +76,7 @@
 .owner-command-center .owner-refresh-meta[data-state="ok"] { color: #a7b6a3; }
 .owner-command-center img { -webkit-user-drag: none; }
 @media (min-width: 1024px) {
-  .owner-command-center aside { padding: 8px; border: 1px solid rgba(255,255,255,.055); border-radius: 16px; background: rgba(255,255,255,.018); }
+  .owner-command-center aside { padding: 8px; border: 1px solid rgba(255,255,255,.055); border-radius: 16px; background: rgba(241,233,218,.04); }
   .owner-command-center aside button { width: 100%; }
 }
 @media (max-width: 1023px) {

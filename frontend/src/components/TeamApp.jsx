@@ -35,7 +35,7 @@ function readSession() {
 const input = 'w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 text-base text-white outline-none focus:border-[#D4AF37]/60';
 const pinInput = `${input} text-center text-2xl tracking-[.6em] placeholder:text-base placeholder:tracking-normal`;
 function Card({ title, sub, children }) {
-  return <main className="min-h-[100dvh] bg-[#0A0A0A] px-5 py-10 text-[#F5F5F0] flex items-center justify-center">
+  return <main className="et-royal min-h-[100dvh] bg-[#0A0A0A] px-5 py-10 text-[#F5F5F0] flex items-center justify-center">
     <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#121212] p-7 space-y-5">
       <div className="flex flex-col items-center text-center">
         <img src={LOGO} alt="Estate Tea" className="h-16 w-16 object-contain" />
@@ -179,11 +179,11 @@ export default function TeamApp() {
     }
     if (tab === 'inventory' && !inventory) fetch('/api/admin/inventory', { headers, cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(setInventory).catch(() => {});
   }, [tab, session?.token]);
-  if (session === undefined) return <div className="min-h-[100dvh] bg-[#0A0A0A]" />;
+  if (session === undefined) return <div className="et-royal min-h-[100dvh] bg-[#0A0A0A]" />;
   if (link) return <LinkScreen token={link.token} kind={link.kind} onDone={signedIn} onBack={() => setLink(null)} />;
   if (!session) return <SignIn onDone={signedIn} onCode={c => setLink({ token: c, kind: 'code' })} />;
-  return <div className="min-h-[100dvh] bg-[#0A0A0A] text-white">
-    <header className="sticky top-0 z-20 border-b border-white/[.07] bg-[#0A0A0A]/95 backdrop-blur relative">
+  return <div className="et-royal min-h-[100dvh] bg-[#0A0A0A] text-white">
+    <header className="sticky top-0 z-20 et-royal-head border-b border-white/[.07] bg-[#0A0A0A]/95 backdrop-blur relative">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <div className="flex items-center gap-3"><img src={LOGO} alt="" className="h-8 w-8 object-contain" />
           <div><p className="text-sm text-[#D4AF37]">Estate Tea · Team {festive() && <Holly className="inline-block align-middle w-5 h-4 -mt-0.5" />} <span className="ml-1 rounded-full border border-[#D4AF37]/50 px-1.5 py-px text-[9px] tracking-[.15em]">BETA</span></p><p className="text-[11px] text-gray-500">{session.name ? `Signed in as ${session.name}` : ''}</p></div></div>

@@ -16,11 +16,12 @@ export function Sparkle({ className = 'w-4 h-4', style }) {
 
 // A handful of gold sparkles in fixed places (they never jump about), twinkling slowly. None move for people who turn
 // motion off, and none take clicks.
-const SPARKS = [[7, 12, 8], [21, 30, 5], [34, 8, 6], [62, 14, 7], [79, 26, 5], [91, 10, 8], [14, 64, 5], [86, 58, 6], [48, 88, 5], [70, 82, 6]];
-export function GoldSparkles({ fixed = true }) {
+// Kept to the edges of the screen so they frame the page and never sit on text or buttons.
+const SPARKS = [[2, 14, 7], [5, 38, 5], [3, 66, 6], [6, 88, 5], [95, 10, 8], [93, 34, 5], [96, 60, 6], [94, 84, 5]];
+export function GoldSparkles({ fixed = true, points = SPARKS }) {
   if (!newYear()) return null;
   return <div aria-hidden="true" className={`pointer-events-none ${fixed ? 'fixed' : 'absolute'} inset-0 z-[43] overflow-hidden`}>
-    {SPARKS.map(([x, y, s], i) => <svg key={i} viewBox="0 0 20 20" className="et-ny-spark absolute"
+    {points.map(([x, y, s], i) => <svg key={i} viewBox="0 0 20 20" className="et-ny-spark absolute"
       style={{ left: `${x}%`, top: `${y}%`, width: s * 2, height: s * 2, animationDelay: `${(i * 1.1) % 7}s`, animationDuration: `${5 + (i % 4)}s` }}>
       <path d={SPARK} fill="#f2d48a" />
     </svg>)}
@@ -45,7 +46,7 @@ export function GoldLine() {
 export function NewYearBanner({ onShop }) {
   if (!newYear()) return null;
   return <section aria-label="Happy New Year from Estate Tea" className="et-ny-banner relative mb-8 sm:mb-12 overflow-hidden rounded-[22px] fade-up">
-    <GoldSparkles fixed={false} />
+    <GoldSparkles fixed={false} points={[[4, 6, 6], [56, 8, 7], [93, 7, 6], [96, 36, 5]]} />
     <div className="relative z-10 grid items-center gap-2 px-5 pt-7 pb-6 sm:grid-cols-[1.25fr_.75fr] sm:gap-6 sm:px-12 sm:py-10">
       <div className="order-2 sm:order-1">
         <p className="flex items-center gap-2 text-[10px] sm:text-[11px] uppercase tracking-[.42em] text-[#e2c27f]">
