@@ -183,7 +183,7 @@ export default function TeamApp() {
   if (link) return <LinkScreen token={link.token} kind={link.kind} onDone={signedIn} onBack={() => setLink(null)} />;
   if (!session) return <SignIn onDone={signedIn} onCode={c => setLink({ token: c, kind: 'code' })} />;
   return <div className="et-royal min-h-[100dvh] bg-[#0A0A0A] text-white">
-    <header className="sticky top-0 z-20 et-royal-head border-b border-white/[.07] bg-[#0A0A0A]/95 backdrop-blur relative">
+    <header className="sticky top-0 z-20 et-royal-head et-beige-bar border-b border-white/[.07] bg-[#0A0A0A]/95 backdrop-blur relative">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <div className="flex items-center gap-3"><img src={LOGO} alt="" className="h-8 w-8 object-contain" />
           <div><p className="text-sm text-[#D4AF37]">Estate Tea · Team {festive() && <Holly className="inline-block align-middle w-5 h-4 -mt-0.5" />} <span className="ml-1 rounded-full border border-[#D4AF37]/50 px-1.5 py-px text-[9px] tracking-[.15em]">BETA</span></p><p className="text-[11px] text-gray-500">{session.name ? `Signed in as ${session.name}` : ''}</p></div></div>

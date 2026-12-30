@@ -216,3 +216,19 @@ h1, h2, h3, h4, h5, h6 { font-family: 'Cormorant Garamond', serif; letter-spacin
 .et-royal .text-gray-400{color:#cdc3ae}
 .et-royal button:disabled[class*="bg-gray-700"],.et-royal [class*="bg-gray-700"]{background-color:#37322a !important;color:#a99e89 !important}
 .et-royal [class*="bg-gray-800"]{background-color:#26221d !important}
+
+/* The web apps framed in real beige (the owner, 30 Dec: "make it stand out, it still looks dull"): a light champagne-beige
+   header and bottom menu bar with dark text and deep gold, the dark working area between them, brighter cards. */
+.et-royal .et-beige-bar,.owner-command-center .et-beige-bar{background:linear-gradient(180deg,#f5eddc 0%,#eadfc6 100%) !important;color:#2a2218;
+  border-color:rgba(122,87,26,.28) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:0 8px 26px -12px rgba(0,0,0,.7)}
+.et-royal .et-beige-bar :is(.gold-text,[class*="text-[#D4AF37]"],[class*="text-[#efbd63]"],[class*="text-[#f1cf8b]"]){color:#7a5410 !important}
+.et-royal .et-beige-bar :is(.text-gray-300,.text-gray-400,.text-gray-500,.text-gray-600,.text-white){color:#5e5140 !important}
+.et-royal .et-beige-bar :is([class*="border-white"],[class*="border-[#D4AF37]"]){border-color:rgba(90,66,30,.3) !important}
+.et-royal .et-beige-bar [class*="bg-[#D4AF37]/15"]{background-color:rgba(122,84,16,.14) !important}
+.et-royal .et-beige-bar :is(button,a):hover{color:#3d2c10}
+.et-royal .et-beige-bar span[class*="bg-[#efbd63]"][class*="h-[2px]"]{background-color:#9c7224 !important}
+.et-royal .et-beige-bar .et-gold-line{background:linear-gradient(90deg,transparent,rgba(156,114,36,.35) 12%,#a77a2c 50%,rgba(156,114,36,.35) 88%,transparent)}
+/* brighter, more polished cards and text in the dark area */
+.et-royal .card-surface{box-shadow:inset 0 1px 0 rgba(239,206,140,.18),0 18px 40px -22px rgba(0,0,0,.8) !important}
+.et-royal{color:#faf5ea}
+:where(.et-royal) :where(h1,h2,h3){color:#fbf6ec}

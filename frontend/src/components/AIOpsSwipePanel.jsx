@@ -49,7 +49,7 @@ function Nav({group,badge,go,settingsActive}){
     <span className={`absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full transition-all ${on?'bg-[#efbd63] opacity-100':'opacity-0'}`}/>
     <I className="h-[17px] w-[17px]" strokeWidth={1.6}/><span className="flex-1 text-left">{g.label}</span>{dot(badge(g))}</button>})}
   </aside>
-  <nav aria-label="Sections" className="lg:hidden fixed inset-x-0 bottom-0 z-[60] border-t border-white/[.07] bg-[#0a0a0a]/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
+  <nav aria-label="Sections" className="et-beige-bar lg:hidden fixed inset-x-0 bottom-0 z-[60] border-t border-white/[.07] bg-[#0a0a0a]/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
    <div className="mx-auto grid max-w-md grid-cols-6">
     {GROUPS.map(g=>{const on=group?.id===g.id&&!settingsActive,I=g.icon,n=badge(g);return <button key={g.id} onClick={()=>go(g.sections[0][0])} className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] tracking-wide transition-colors ${on?'text-[#efbd63]':'text-gray-500'}`}>
      <span className={`absolute top-0 h-[2px] w-8 rounded-full transition-opacity ${on?'bg-[#efbd63] opacity-100':'opacity-0'}`}/>
