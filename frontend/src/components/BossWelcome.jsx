@@ -1,5 +1,5 @@
 'use client';
-import { Crown, Gift, LayoutDashboard, MessageCircle } from 'lucide-react';
+import { Crown, LayoutDashboard, MessageCircle } from 'lucide-react';
 
 // The boss, signed in with his own WhatsApp number: a proper welcome at the top of the page, with his shortcuts.
 const partOfDay = () => {
@@ -17,7 +17,6 @@ export default function BossWelcome({ navigate }) {
     <p className="mt-3 max-w-xl text-sm sm:text-base text-gray-400">This is the website exactly as your customers see it. Aegis is a tap away whenever you need him.</p>
     <div className="mt-7 flex flex-wrap gap-3">
       <button type="button" onClick={() => window.dispatchEvent(new Event('estate:open-aegis'))} className={`${btn} bg-[#D4AF37] text-black hover:bg-[#e2c35a]`}><MessageCircle className="h-4 w-4" />Ask Aegis</button>
-      <button type="button" onClick={() => navigate('collection')} className={`${btn} border border-[#D4AF37]/35 text-[#E9CF8A] hover:bg-[#D4AF37]/[.08]`}><Gift className="h-4 w-4" />Christmas collection</button>
       <button type="button" onClick={() => { window.location.assign('/#ai'); window.location.reload(); }} className={`${btn} border border-white/15 text-gray-300 hover:border-[#D4AF37]/35`}><LayoutDashboard className="h-4 w-4" />Owner web app</button>
     </div>
   </section>;
