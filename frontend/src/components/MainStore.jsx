@@ -9,6 +9,7 @@ import { useAccount } from "@/lib/useAccount";
 import BossWelcome from "./BossWelcome";
 import Testimonials from "./Testimonials";
 import { FairyLights, ChristmasBanner, Tree, Holly, festive } from "./Festive";
+import { NewYearBanner, GoldLine } from "./NewYear";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -224,7 +225,7 @@ const MainStore = ({ userInfo, weatherData, cart, setCart, navigate }) => {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-0.5 px-1.5 py-1 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm text-gray-300 hover:text-[#D4AF37] hover:bg-white/5 transition-colors touch-manipulation" data-testid="categories-dropdown">
-                  Categories
+                  Collections
                   <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </button>
               </DropdownMenuTrigger>
@@ -234,14 +235,14 @@ const MainStore = ({ userInfo, weatherData, cart, setCart, navigate }) => {
                   data-testid="nav-tea"
                   onClick={() => productRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })}
                 >
-                  Tea
+                  Our tea
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-gray-200 hover:text-[#D4AF37] focus:text-[#D4AF37] focus:bg-white/5 cursor-pointer"
                   data-testid="nav-hampers"
-                  onClick={() => navigate('hampers')}
+                  onClick={() => navigate('collection')}
                 >
-                  Christmas collection
+                  The Christmas Collection
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -296,6 +297,7 @@ const MainStore = ({ userInfo, weatherData, cart, setCart, navigate }) => {
         </div>
         {festive() && <div className="et-ribbon" />}
         <FairyLights />
+        <GoldLine />
       </header>
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-12 relative z-10">
@@ -305,6 +307,7 @@ const MainStore = ({ userInfo, weatherData, cart, setCart, navigate }) => {
         <section id="discover-tea" aria-label="Discover Estate Tea" className="scroll-mt-24">
         {/* The Christmas Collection, first thing in the shop (25 Nov to 6 Jan) */}
         <ChristmasBanner navigate={navigate} />
+        <NewYearBanner onShop={() => productRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
 
         {/* Image Slideshow */}
         <div className="mb-8 sm:mb-12">

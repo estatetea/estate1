@@ -1,5 +1,6 @@
 'use client';
 import { FairyLights, Tree, Holly, festive } from './Festive';
+import { GoldLine } from './NewYear';
 import { exGst, shownPrice, gstRate } from '@/lib/brand';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, AlertTriangle, Eye, Minus, Plus, ShoppingBag } from 'lucide-react';
@@ -146,7 +147,7 @@ export default function Collection({ userInfo, navigate }) {
 function Shell({ navigate, children }) {
   return <div className="min-h-screen bg-[#0a0a0a] text-white">
     <header className="glass-surface sticky top-0 z-40 border-b border-white/10 relative"><div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-2xl font-light gold-text">Estate Tea{festive() && <Holly className="w-7 h-5" />}</h2><AccountButton /></div>
-      {festive() && <div className="et-ribbon" />}<FairyLights /></header>
+      {festive() && <div className="et-ribbon" />}<FairyLights /><GoldLine /></header>
     <main className="max-w-6xl mx-auto px-4 py-8 relative z-10">
       <button onClick={() => navigate('store')} className="flex items-center gap-2 text-gray-400 hover:text-[#D4AF37] mb-8"><ArrowLeft className="w-5 h-5" />Back to the shop</button>
       {children}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Snowfall, FairyLights, Holly, Stars, festive } from "./Festive";
+import { GoldSparkles, NewYearRibbon, newYear } from "./NewYear";
 
 // Three hanging baubles on thin gold threads, swaying gently (Christmas only).
 function Baubles() {
@@ -27,6 +28,7 @@ const WelcomeScreen = ({ userName, onComplete }) => {
   const [deco, setDeco] = useState(0);      // the Christmas decorations fade in with the welcome
   const [screen, setScreen] = useState(1);  // the whole screen fades away at the end, revealing the shop beneath
   const xmas = festive();
+  const ny = !xmas && newYear();
 
   useEffect(() => {
     // Fade in - slower and smoother
@@ -59,6 +61,9 @@ const WelcomeScreen = ({ userName, onComplete }) => {
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[47]"><FairyLights /></div>
         <Baubles />
       </div>}
+      {ny && <div aria-hidden="true" className="absolute inset-0" style={{ opacity: deco, transition: 'opacity 1s ease-out' }}>
+        <div className="et-ny-glow pointer-events-none absolute inset-0" /><GoldSparkles fixed={false} />
+      </div>}
       <div
         className="relative z-[46] text-center px-6"
         style={{
@@ -84,6 +89,7 @@ const WelcomeScreen = ({ userName, onComplete }) => {
           <Holly className="h-8 w-11" />
           <p className="text-[11px] uppercase tracking-[.45em] text-[#e9cf8a]/90">Merry Christmas</p>
         </div>}
+        {ny && <NewYearRibbon />}
       </div>
     </div>
   );

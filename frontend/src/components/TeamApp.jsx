@@ -1,5 +1,6 @@
 'use client';
 import { FairyLights, Holly, festive } from './Festive';
+import { GoldLine } from './NewYear';
 import { LOGO as BRAND_LOGO } from '@/lib/brand';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -189,7 +190,7 @@ export default function TeamApp() {
         <div className="flex items-center gap-2"><RegisterQRButton headers={headers} registerOnly label="QR code" />
         <button onClick={() => signOut()} className="flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs text-gray-300"><LogOut className="h-3.5 w-3.5" />Sign out</button></div>
       </div>
-      {festive() && <><div className="et-ribbon" /><FairyLights /></>}
+      {festive() && <><div className="et-ribbon" /><FairyLights /></>}<GoldLine />
       <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2">
         {TABS.map(([id, label, I]) => <button key={id} onClick={() => setTab(id)}
           className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm ${tab === id ? 'bg-[#D4AF37]/15 text-[#efbd63]' : 'text-gray-400'}`}><I className="h-4 w-4" />{label}</button>)}

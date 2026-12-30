@@ -1,5 +1,6 @@
 import './globals.css';
 import { SeasonalSnow } from '@/components/Festive';
+import { NewYearLayer } from '@/components/NewYear';
 
 export const metadata = {
   title: 'Estate Tea — Premium Tea from Nilgiris',
@@ -27,7 +28,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}<SeasonalSnow /></body>
+      <body>{children}<SeasonalSnow /><NewYearLayer /></body>
     </html>
   );
 }

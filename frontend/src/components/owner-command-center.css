@@ -1,10 +1,10 @@
 /* Owner command-centre theme.
    Deliberately scoped: public storefront, checkout and payment pages are not affected. */
 .owner-command-center {
-  --owner-bg: #101010;
-  --owner-panel: #171717;
-  --owner-panel-raised: #1c1c1c;
-  --owner-border: #34312b;
+  --owner-bg: #0d0c0b;
+  --owner-panel: #161411;
+  --owner-panel-raised: #1c1915;
+  --owner-border: #3a342a;
   --owner-text: #f5f2eb;
   --owner-muted: #a6a39b;
   --owner-gold: #d5b56a;
@@ -44,7 +44,8 @@
 .owner-command-center article[class*="bg-gradient-to-b"],
 .owner-command-center section[class*="bg-gradient-to-b"],
 .owner-command-center main > div[class*="bg-gradient-to-b"] {
-  background: linear-gradient(145deg, #191919 0%, #131313 100%);
+  background: linear-gradient(160deg, #1a1814 0%, #12110f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 220, .035);
 }
 .owner-command-center [class*="text-[#efbd63]"],
 .owner-command-center [class*="text-[#f1c66d]"],

@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 
 // The Christmas season on the website (the owner, 25 Nov: promote the collection for the next 1.5 months; classy, warm,
 // minimal). Everything here switches itself off after Twelfth Night.
-export const SEASON_END = '2027-01-06';
+export const SEASON_END = '2026-12-29';   // ended early (the owner, 30 Dec: New Year instead); was 6 Jan
 export const festive = () => { try { return new Date() <= new Date(SEASON_END + 'T23:59:59+05:30'); } catch { return false; } };
 
 // A few slow, soft snowflakes drifting down the page. Never in the way (no clicks), and none for people who turn motion off.
