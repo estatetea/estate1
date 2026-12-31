@@ -202,7 +202,7 @@ export default function OrderPage() {
                   {coll.some(c => qty[c.id] && exGst(c)) && <div className="mt-1 flex justify-between text-white/50"><span>GST on {coll.filter(c => qty[c.id] && exGst(c)).map(c => c.label).join(' and ')} ({Math.round(gstRate(coll.find(c => qty[c.id] && exGst(c))) * 100)}%)</span><span>{rupees(coll.filter(c => qty[c.id] && exGst(c)).reduce((t, c) => t + qty[c.id] * (c.price - shownPrice(c)), 0))}</span></div>}
                   <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-base"><span>Total</span><span className="text-[#D4AF37]">{rupees(subtotal + gst + drinkTotal)}</span></div>
                   <p className="mt-2 text-xs font-light leading-5 text-white/45">
-                    {data.business_rate ? `Your price: ${rupees(data.business_rate)} a kg + GST, 2 kg minimum, delivery included.` : <>{data.welcome_pct ? `Your ${data.welcome_pct}% first-order discount comes off ${drink ? 'the tea ' : ''}on the invoice. ` : ''}Delivery (if any) is added on the invoice, worked out from the address.</>}
+                    {data.business_rate ? `Your price: ${rupees(data.business_rate)} a kg + GST, 2 kg minimum, delivery included.` : <>{data.welcome_pct ? `Your first order gets ${data.welcome_pct}% off ${drink ? 'the tea ' : ''}when it's 1 kg of tea or more, on the invoice. ` : ''}Delivery (if any) is added on the invoice, worked out from the address.</>}
                   </p>
                 </div>
 
