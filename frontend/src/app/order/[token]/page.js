@@ -147,7 +147,7 @@ export default function OrderPage() {
                 <p className="text-xs uppercase tracking-[0.24em] text-[#D4AF37]">Estate Tea</p>
                 <h1 className="mt-3 text-3xl font-light tracking-wide sm:text-4xl">{gift ? '🎁 Send a gift' : data.name ? `Your order, ${data.name}` : 'Your order'}</h1>
                 <p className="mx-auto mt-4 max-w-md text-sm font-light leading-6 text-white/65 sm:text-base">
-                  {drink ? 'Premium tea from the Nilgiris, and our tea drinks. Choose as many as you like.' : 'Premium black CTC tea powder from the Nilgiris. Choose as many packs as you like.'}
+                  {drink ? 'Premium tea powder from the Nilgiris, and our bottled drinks. Choose as many as you like.' : 'Premium black CTC tea powder from the Nilgiris. Choose as many packs as you like.'}
                 </p>
               </div>
               <form onSubmit={submit} className="mt-8 space-y-6" noValidate>
@@ -175,7 +175,7 @@ export default function OrderPage() {
 
                 {coll.length > 0 && (
                   <div className="rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/[0.04] px-4 py-2">
-                    <p className="pt-2 text-xs uppercase tracking-[0.2em] text-[#D4AF37]/80">{coll.every(c => ['christmas-spirit', 'lychee-tea'].includes(c.id)) ? 'Tea drinks' : 'More from Estate Tea'}</p>
+                    <p className="pt-2 text-xs uppercase tracking-[0.2em] text-[#D4AF37]/80">{coll.every(c => ['christmas-spirit', 'lychee-tea'].includes(c.id)) ? 'Bottled drinks' : 'More from Estate Tea'}</p>
                     {coll.map(c => (
                       <div key={c.id} className="flex items-center justify-between gap-3 border-b border-white/5 py-3 last:border-0">
                         <div className="min-w-0">

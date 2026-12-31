@@ -104,7 +104,7 @@ export default function App({ start }) {
     case 'cart': content = <CartComponent cart={cart} setCart={setCart} userInfo={userInfo} navigate={navigate} />; break;
     case 'checkout': content = <CheckoutComponent cart={cart} userInfo={userInfo} navigate={navigate} />; break;
     case 'hampers': case 'collection': content = <Collection userInfo={userInfo} navigate={navigate} />; break;
-    case 'drinks': content = <Collection userInfo={userInfo} navigate={navigate} only={['christmas-spirit', 'lychee-tea']} heading="Tea drinks" tagline="Wine Infused Tea and Lychee Tea, in 375 ml bottles. Delivered across Bangalore." />; break;
+    case 'drinks': content = <Collection userInfo={userInfo} navigate={navigate} only={['christmas-spirit', 'lychee-tea']} heading="Bottled drinks" tagline="Wine Infused Tea and Lychee Tea, ready to drink in 375 ml bottles. Delivered across Bangalore." />; break;
     case 'payment-success': content = <PaymentSuccess data={pageData} navigate={navigate} />; break;
     case 'payment-failed': content = <PaymentFailed data={pageData} navigate={navigate} />; break;
     default: content = <MainStore userInfo={userInfo} weatherData={weatherData} cart={cart} setCart={setCart} navigate={navigate} />;
