@@ -17,7 +17,7 @@ const previewPass = () => { try { return sessionStorage.getItem(PREVIEW_KEY) || 
 // The seasonal collection (Christmas now): individual items, any quantity of each, one payment for the lot. Its name,
 // items, prices and how many are left all come from Steward (set in the owner web app). Until the owner makes it
 // public, everyone else sees "coming soon"; his preview pass shows the real shop with a banner.
-export default function Collection({ userInfo, navigate }) {
+export default function Collection({ userInfo, navigate, only, heading, tagline }) {
   const [shop, setShop] = useState(null), [cart, setCart] = useState({}), [error, setError] = useState(null), [paying, setPaying] = useState(false);
   const [details, setDetails] = useState({ name: userInfo?.name || '', phone: '', email: '', house: '', street: '', landmark: '', city: 'Bengaluru', pincode: '', customer_type: 'home', business_name: '', gstin: '' });
   const [dq, setDq] = useState(null);
@@ -34,7 +34,7 @@ export default function Collection({ userInfo, navigate }) {
     return () => { live = false; }; }, [details.pincode]);
 
   if (shop === null) return <Shell navigate={navigate}><p className="text-gray-500 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Loading…</p></Shell>;
-  const items = shop.items || [];
+  const items = (shop.items || []).filter(it => !only || only.includes(it.product_id));   // the Tea drinks page shows just the drinks (31 Dec)
   if (!items.length) return <Hampers userInfo={userInfo} navigate={navigate} />;   // not public yet: "coming soon"
 
   const c = shop.collection || {};
@@ -83,9 +83,9 @@ export default function Collection({ userInfo, navigate }) {
     {shop.preview && <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-400/[.07] px-4 py-3 text-sm text-amber-200">
       <Eye className="w-4 h-4 mt-0.5 shrink-0" /><span><b>Preview, not public yet.</b> Only you can see this page. Customers still see "coming soon" until you switch the collection to public in the web app.</span></div>}
     <div className="flex items-end justify-between gap-4"><div>
-    <p className="text-[11px] uppercase tracking-[.35em] text-[#D4AF37]">{c.slug === 'christmas' ? 'Christmas' : 'Collection'}</p>
-    <h1 className="mt-3 text-3xl sm:text-4xl font-light">{c.name}</h1></div>{c.slug === 'christmas' && <Tree className="w-10 h-12 sm:w-12 sm:h-[60px] shrink-0" />}</div>
-    {c.tagline && <p className="mt-2 text-gray-400">{c.tagline}</p>}
+    <p className="text-[11px] uppercase tracking-[.35em] text-[#D4AF37]">{heading ? 'Estate Tea' : c.slug === 'christmas' ? 'Christmas' : 'Collection'}</p>
+    <h1 className="mt-3 text-3xl sm:text-4xl font-light">{heading || c.name}</h1></div>{!heading && c.slug === 'christmas' && <Tree className="w-10 h-12 sm:w-12 sm:h-[60px] shrink-0" />}</div>
+    {(heading ? tagline : c.tagline) && <p className="mt-2 text-gray-400">{heading ? tagline : c.tagline}</p>}
     {shop.free_delivery && <p className="mt-4 inline-block rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/[.07] px-3 py-1 text-xs text-[#f0d58b]">Free delivery in Bangalore for a limited time</p>}
     <div className="mt-8 grid lg:grid-cols-5 gap-8">
       <section className="lg:col-span-3 space-y-6">
@@ -136,7 +136,7 @@ export default function Collection({ userInfo, navigate }) {
           {error && <div className="mt-4 bg-red-500/10 border border-red-500/30 rounded-xl p-3 flex gap-2"><AlertTriangle className="w-4 h-4 text-red-400 shrink-0" /><p className="text-xs text-red-300">{error}</p></div>}
           <button onClick={pay} disabled={!valid || paying} className="mt-5 w-full bg-[#D4AF37] disabled:opacity-40 text-black uppercase tracking-[.2em] py-4 rounded-lg flex justify-center gap-3">{paying && <Loader2 className="w-5 h-5 animate-spin" />}{paying ? 'Preparing payment…' : `Pay · ${inr(total)}`}</button>
           {!valid && !paying && <p className="mt-2 text-xs text-gray-500 text-center">{detailsComplete(details) ? 'Check your PIN code.' : 'Fill in your delivery details to pay.'}</p>}
-          {qty('christmas-spirit') > 0 && <p className="text-xs text-amber-200/80 text-center mt-3">Christmas Spirit is a final sale: once paid, it can't be cancelled or refunded. <a href="/refunds" className="underline">Refund policy</a></p>}
+          {qty('christmas-spirit') > 0 && <p className="text-xs text-amber-200/80 text-center mt-3">Wine Infused Tea is a final sale: once paid, it can't be cancelled or refunded. <a href="/refunds" className="underline">Refund policy</a></p>}
           <p className="text-xs text-gray-500 text-center mt-3">Secured by Razorpay</p>
         </>}
       </div></aside>

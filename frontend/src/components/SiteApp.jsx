@@ -96,7 +96,7 @@ export default function App({ start }) {
   if (page === 'ai') return <><Toaster position="top-center" richColors /><AIOpsDashboard navigate={navigate} /></>;
   if (page === 'collection-preview') return <><Toaster position="top-center" richColors /><Collection userInfo={userInfo} navigate={p => navigate(p === 'store' ? 'home' : p)} /></>;
   if (!userInfo && checkingAccount) return <div className="min-h-screen bg-[#0C0B0A]" />;
-  if (!userInfo && !['payment-success', 'payment-failed', 'collection', 'hampers'].includes(page)) return <><Toaster position="top-center" richColors /><EntryForm onSubmit={handleEntrySubmit} /></>;
+  if (!userInfo && !['payment-success', 'payment-failed', 'collection', 'hampers', 'drinks'].includes(page)) return <><Toaster position="top-center" richColors /><EntryForm onSubmit={handleEntrySubmit} /></>;
 
   let content;
   switch (page) {
@@ -104,6 +104,7 @@ export default function App({ start }) {
     case 'cart': content = <CartComponent cart={cart} setCart={setCart} userInfo={userInfo} navigate={navigate} />; break;
     case 'checkout': content = <CheckoutComponent cart={cart} userInfo={userInfo} navigate={navigate} />; break;
     case 'hampers': case 'collection': content = <Collection userInfo={userInfo} navigate={navigate} />; break;
+    case 'drinks': content = <Collection userInfo={userInfo} navigate={navigate} only={['christmas-spirit', 'lychee-tea']} heading="Tea drinks" tagline="Wine Infused Tea and Lychee Tea, in 375 ml bottles. Delivered across Bangalore." />; break;
     case 'payment-success': content = <PaymentSuccess data={pageData} navigate={navigate} />; break;
     case 'payment-failed': content = <PaymentFailed data={pageData} navigate={navigate} />; break;
     default: content = <MainStore userInfo={userInfo} weatherData={weatherData} cart={cart} setCart={setCart} navigate={navigate} />;

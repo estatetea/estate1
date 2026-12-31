@@ -239,6 +239,13 @@ const MainStore = ({ userInfo, weatherData, cart, setCart, navigate }) => {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-gray-200 hover:text-[#D4AF37] focus:text-[#D4AF37] focus:bg-white/5 cursor-pointer"
+                  data-testid="nav-drinks"
+                  onClick={() => navigate('drinks')}
+                >
+                  Tea drinks
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-gray-200 hover:text-[#D4AF37] focus:text-[#D4AF37] focus:bg-white/5 cursor-pointer"
                   data-testid="nav-hampers"
                   onClick={() => navigate('collection')}
                 >
@@ -511,6 +518,19 @@ const MainStore = ({ userInfo, weatherData, cart, setCart, navigate }) => {
           </button>
         </div>
 
+        </section>
+        {/* Our tea drinks (the owner, 31 Dec): Wine Infused Tea and Lychee Tea, bought on their own page (the collection checkout). */}
+        <section aria-label="Tea drinks" className="max-w-lg mx-auto mb-10 sm:mb-16 fade-up">
+          <button type="button" onClick={() => navigate('drinks')} data-testid="drinks-card"
+            className="card-surface group w-full rounded-2xl p-5 sm:p-6 text-left transition-transform hover:-translate-y-0.5">
+            <p className="text-[11px] uppercase tracking-[.3em] text-[#D4AF37]">Also from Estate Tea</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-light">Tea drinks</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-white/10 bg-white/[.03] p-3"><p className="text-lg">🍷 Wine Infused Tea</p><p className="text-xs text-gray-400 mt-1">375 ml · ₹190 incl. GST</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/[.03] p-3"><p className="text-lg">🍹 Lychee Tea</p><p className="text-xs text-gray-400 mt-1">375 ml · ₹150 incl. GST</p></div>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm text-[#D4AF37]">See the tea drinks <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></span>
+          </button>
         </section>
 
         <section id="estate-story" aria-label="Estate Tea testimonials and story" className="scroll-mt-24">

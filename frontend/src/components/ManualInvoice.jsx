@@ -8,7 +8,8 @@ const PACKS = [
   { id: '500g', label: '500 g', price: 385, kg: 0.5 },
   { id: '1kg', label: '1 kg', price: 770, kg: 1 },
   // Christmas items: the price includes GST (split at the item's own rate on the invoice); delivery is added on top.
-  { id: 'christmas-spirit', label: 'Christmas Spirit 375 ml', price: 190, kg: 0, inclusive: true, gstRate: 0.18 },
+  { id: 'christmas-spirit', label: 'Wine Infused Tea, 375 ml', price: 190, kg: 0, inclusive: true, gstRate: 0.18 },
+  { id: 'lychee-tea', label: 'Lychee Tea, 375 ml', price: 150, kg: 0, inclusive: true, gstRate: 0.18 },
   { id: 'christmas-cookies', label: 'Christmas Crumble, 2 pieces', price: 115.5, kg: 0, inclusive: true, gstRate: 0.05 },
   { id: 'plum-cake', label: 'Christmas Classic, ½ kg', price: 630, kg: 0, inclusive: true, gstRate: 0.05 },
   // Temporary: a ₹1 owner test that runs the whole flow without counting as a sale.
